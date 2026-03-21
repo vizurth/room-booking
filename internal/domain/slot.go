@@ -1,0 +1,48 @@
+package domain
+
+import (
+	"context"
+	"errors"
+	"time"
+)
+
+var (
+	ErrSlotNotFound = errors.New("slot not found")
+	ErrSlotOccupied = errors.New("slot is already occupied")
+	ErrSlotInPast   = errors.New("cannot book a slot in the past")
+)
+
+type Slot struct {
+	Id          string
+	RoomId      string
+	StartTime   time.Time
+	EndTime     time.Time
+	IsAvailable bool
+}
+
+func (s *Slot) IsPast(now time.Time) bool {
+	return s.StartTime.Before(now)
+}
+
+func (s *Slot) Book() error {
+	if !s.IsAvailable {
+		return ErrSlotOccupied
+	}
+	s.IsAvailable = false
+	return nil
+}
+
+func (s *Slot) Cancel() {
+	s.IsAvailable = true
+}
+
+type SlotRepository interface {
+	CreateBult(ctx context.Context, slots []*Slot) error
+	GetAvailableByRoomAndTime(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
+	GetById(ctx context.Context, slotId string) (*Slot, error)
+	Update(ctx context.Context, slot *Slot) error
+}
+
+type SlotUseCase interface {
+	GetAvailableSlots(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
+}
