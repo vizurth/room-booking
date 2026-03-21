@@ -40,5 +40,5 @@ type UserRepository interface {
 type UserUseCase interface {
 	Register(ctx context.Context, email, password string) (*User, error)
 	Login(ctx context.Context, email, password string) (string, error)
-	DummyLogin(ctx context.Context, email, password string) (string, error)
+	DummyLogin(ctx context.Context, role string) (string, error)
 }
