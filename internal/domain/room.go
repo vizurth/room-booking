@@ -31,7 +31,7 @@ func (r *Room) Validate() error {
 }
 
 type RoomRepository interface {
-	Create(ctx context.Context, name, description string, capacity int) (*Room, error)
+	Create(ctx context.Context, room *Room) error
 	GetAll(ctx context.Context) ([]*Room, error)
 }
 

@@ -54,7 +54,7 @@ func (s *Schedule) Validate() error {
 type ScheduleRepository interface {
 	Create(ctx context.Context, schedule *Schedule) (*Schedule, error)
 	GetByRoomId(ctx context.Context, roomId string) (*Schedule, error)
-	GetAll(ctx context.Context) ([]*Schedule, error) // для получения всех расписаний, если нужно
+	GetAll(ctx context.Context) ([]*Schedule, error)
 }
 
 type ScheduleUseCase interface {

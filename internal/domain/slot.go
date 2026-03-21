@@ -37,7 +37,7 @@ func (s *Slot) Cancel() {
 }
 
 type SlotRepository interface {
-	CreateBult(ctx context.Context, slots []*Slot) error
+	CreateBulk(ctx context.Context, slots []*Slot) error
 	GetAvailableByRoomAndTime(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
 	GetById(ctx context.Context, slotId string) (*Slot, error)
 	Update(ctx context.Context, slot *Slot) error
@@ -45,4 +45,5 @@ type SlotRepository interface {
 
 type SlotUseCase interface {
 	GetAvailableSlots(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
+	CancelSlot(ctx context.Context, roomId string, slotId string) error
 }
