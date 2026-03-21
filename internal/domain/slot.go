@@ -46,4 +46,9 @@ type SlotRepository interface {
 type SlotUseCase interface {
 	GetAvailableSlots(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
 	CancelSlot(ctx context.Context, roomId string, slotId string) error
+	GenerateSlots(ctx context.Context, daysAhead int) error
+}
+
+type SlotGenerator interface {
+	GenerateSlots(ctx context.Context, daysAhead int) error
 }

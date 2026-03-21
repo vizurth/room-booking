@@ -49,7 +49,7 @@ type BookingRepository interface {
 }
 
 type BookingUseCase interface {
-	CreateBooking(ctx context.Context, userId, slotId, createConferenceLink bool) (*Booking, error)
+	CreateBooking(ctx context.Context, userId, slotId string, createConferenceLink bool) (*Booking, error)
 	CancelBooking(ctx context.Context, userId, bookingId string) error
 	GetMyBookings(ctx context.Context, userId string) ([]*Booking, error)
 	GetAllBookings(ctx context.Context, limit, offset int) ([]*Booking, error)

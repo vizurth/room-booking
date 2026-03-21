@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 var (
@@ -17,6 +18,7 @@ type Room struct {
 	Name        string
 	Description string
 	Capacity    int
+	CreatedAt   time.Time
 }
 
 func (r *Room) Validate() error {
