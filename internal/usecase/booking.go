@@ -1,0 +1,159 @@
+package usecase
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/avito-tech/go-transaction-manager/trm/v2/manager"
+	"github.com/google/uuid"
+	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
+)
+
+type bookingUseCase struct {
+	bookingRepo domain.BookingRepository
+	slotRepo    domain.SlotRepository
+	trmManager  *manager.Manager
+}
+
+func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.SlotRepository, trmManager *manager.Manager) domain.BookingUseCase {
+	return &bookingUseCase{
+		bookingRepo: bookingRepo,
+		slotRepo:    slotRepo,
+		trmManager:  trmManager,
+	}
+}
+
+func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId string, createConferenceLink bool) (*domain.Booking, error) {
+	if slotId == "" {
+		return nil, errors.New("slot_id is required")
+	}
+
+	var createdBooking *domain.Booking
+
+	err := uc.trmManager.Do(ctx, func(ctx context.Context) error {
+		slot, err := uc.slotRepo.GetById(ctx, slotId)
+		if err != nil {
+			return err
+		}
+
+		if !slot.IsAvailable {
+			return domain.ErrSlotAlreadyBooked
+		}
+
+		if slot.StartTime.Before(time.Now().UTC()) {
+			return domain.ErrSlotInPast
+		}
+
+		slot.IsAvailable = false
+		if err := uc.slotRepo.Update(ctx, slot); err != nil {
+			return err
+		}
+
+		var conferenceLink string
+		var bookingId string
+		bookingId = uuid.New().String()
+		// TODO: сделать обращение к другому сервису для создания конференции и получения ссылки
+		if createConferenceLink {
+			conferenceLink = "https://example.com/conference/" + bookingId
+		} else {
+			conferenceLink = ""
+		}
+
+		booking := &domain.Booking{
+			Id:             uuid.New().String(),
+			SlotId:         slotId,
+			UserId:         userId,
+			Status:         domain.BookingStatusActive,
+			ConferenceLink: conferenceLink,
+		}
+
+		if err := uc.bookingRepo.Create(ctx, booking); err != nil {
+			return err
+		}
+
+		createdBooking = booking
+		return nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("create booking: %w", err)
+	}
+
+	return createdBooking, nil
+}
+
+func (uc *bookingUseCase) CancelBooking(ctx context.Context, userID, bookingID string) error {
+	if bookingID == "" {
+		return errors.New("booking id is required")
+	}
+
+	err := uc.trmManager.Do(ctx, func(txCtx context.Context) error {
+		booking, err := uc.bookingRepo.GetByID(txCtx, bookingID)
+		if err != nil {
+			return err
+		}
+
+		if booking.UserId != userID {
+			return errors.New("forbidden: you can only cancel your own bookings")
+		}
+
+		if booking.Status == "cancelled" {
+			return nil
+		}
+
+		booking.Status = "cancelled"
+		if err = uc.bookingRepo.Update(txCtx, booking); err != nil {
+			return err
+		}
+
+		slot, err := uc.slotRepo.GetById(txCtx, booking.SlotId)
+		if err != nil {
+			return err
+		}
+
+		slot.IsAvailable = true
+		if err := uc.slotRepo.Update(txCtx, slot); err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	return err
+}
+
+func (uc *bookingUseCase) GetMyBookings(ctx context.Context, userID string) ([]*domain.Booking, error) {
+	now := time.Now().UTC()
+	bookings, err := uc.bookingRepo.GetFutureByUserID(ctx, userID, now)
+	if err != nil {
+		return nil, err
+	}
+
+	if bookings == nil {
+		bookings = []*domain.Booking{}
+	}
+
+	return bookings, nil
+}
+
+func (uc *bookingUseCase) GetAllBookings(ctx context.Context, limit, offset int) ([]*domain.Booking, error) {
+	if limit <= 0 {
+		limit = 10
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	bookings, err := uc.bookingRepo.GetAll(ctx, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+
+	if bookings == nil {
+		bookings = []*domain.Booking{}
+	}
+
+	return bookings, nil
+}
