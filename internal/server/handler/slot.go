@@ -1,0 +1,73 @@
+package handler
+
+import (
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
+	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
+	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
+	"github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
+)
+
+type SlotHandler struct {
+	uc      domain.SlotUseCase
+	manager *jwt.TokenManager
+}
+
+func NewSlotHandler(uc domain.SlotUseCase, manager *jwt.TokenManager) *SlotHandler {
+	return &SlotHandler{
+		uc:      uc,
+		manager: manager,
+	}
+}
+
+func (h *SlotHandler) RegisterRoutes(r gin.IRouter) {
+	slotGroup := r.Group("/rooms", middleware.AuthMiddleware(h.manager))
+	slotGroup.GET("/:room_id/slots/list", h.GetAvailableSlots)
+}
+
+func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
+	roomId := c.Param("room_id")
+	dateStr := c.Query("date")
+	if dateStr == "" {
+		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+		return
+	}
+
+	date, err := parseDate(dateStr)
+	if err != nil {
+		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+		return
+	}
+
+	slots, err := h.uc.GetAvailableSlots(c.Request.Context(), roomId, date)
+	if err != nil {
+		switch {
+		case errors.As(err, &domain.ErrSlotNotFound):
+			c.JSON(http.StatusNotFound, errorResp("INVALID_REQUEST", "invalid request"))
+		}
+
+		c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
+		return
+	}
+	var slotsInfo []models.SlotInfo
+	for _, slot := range slots {
+		slotsInfo = append(slotsInfo, models.SlotInfo{
+			Id:        slot.Id,
+			RoomId:    slot.RoomId,
+			StartTime: slot.StartTime.Format("2006-01-02T15:04:05Z07:00"),
+			EndTime:   slot.EndTime.Format("2006-01-02T15:04:05Z07:00"),
+		})
+	}
+
+	c.JSON(http.StatusOK, gin.H{"slots": slotsInfo})
+
+}
+
+func parseDate(dateStr string) (time.Time, error) {
+	layout := "2006-01-02"
+	return time.Parse(layout, dateStr)
+}
