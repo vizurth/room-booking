@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
@@ -25,6 +26,7 @@ func (uc *roomUseCase) CreateRoom(ctx context.Context, name, description string,
 		Name:        name,
 		Description: description,
 		Capacity:    capacity,
+		CreatedAt:   time.Now(),
 	}
 
 	if err := room.Validate(); err != nil {
