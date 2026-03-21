@@ -8,7 +8,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type TokenGenerator interface {
@@ -109,13 +108,4 @@ func (uc *userUseCase) DummyLogin(ctx context.Context, role string) (string, err
 	}
 
 	return token, nil
-}
-
-func hashPassword(password string) (string, error) {
-	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return "", fmt.Errorf("hashing password: %w", err)
-	}
-
-	return string(bytes), nil
 }
