@@ -25,10 +25,10 @@ func NewRoomRepository(pool *pgxpool.Pool, getter *trmpgx.CtxGetter) domain.Room
 func (r *roomRepository) Create(ctx context.Context, room *domain.Room) error {
 	conn := r.getter.DefaultTrOrDB(ctx, r.pool)
 	query := `
-		INSERT INTO rooms (id, name, description, capacity) VALUES ($1, $2, $3, $4)
+		INSERT INTO rooms (id, name, description, capacity, created_at) VALUES ($1, $2, $3, $4, $5)
 	`
 
-	_, err := conn.Exec(ctx, query, room.Id, room.Name, room.Description, room.Capacity)
+	_, err := conn.Exec(ctx, query, room.Id, room.Name, room.Description, room.Capacity, room.CreatedAt)
 
 	if err != nil {
 		var pgErr *pgconn.PgError
