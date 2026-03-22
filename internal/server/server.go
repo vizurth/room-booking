@@ -23,11 +23,12 @@ type Server struct {
 }
 
 func New(
+	ctx context.Context,
 	log *logger.Logger,
 	cfg config.HTTPConfig,
 	handlers ...Handler,
 ) *Server {
-	router := registerRoutes(handlers...)
+	router := registerRoutes(ctx, log, handlers...)
 
 	return &Server{
 		server: &http.Server{
@@ -43,24 +44,24 @@ func New(
 	}
 }
 
-func registerRoutes(handlers ...Handler) *gin.Engine {
+func registerRoutes(ctx context.Context, log *logger.Logger, handlers ...Handler) *gin.Engine {
 	r := gin.New()
-	r.Use(gin.Recovery())
+	r.ContextWithFallback = true
+	r.Use(gin.Recovery(), RequestContext(ctx, log), gin.Logger())
 
-	for _, handler := range handlers {
-		handler.RegisterRoutes(r)
+	r.GET("/_info", func(c *gin.Context) {
+		c.Status(http.StatusOK)
+	})
+
+	for _, h := range handlers {
+		h.RegisterRoutes(r)
 	}
 
 	return r
 }
 
-func (s *Server) MustRun() {
-	if err := s.Run(); err != nil {
-		s.log.Error(context.Background(), "failed to run server", zap.Error(err))
-	}
-}
-func (s *Server) Run() error {
-	s.log.Info(context.Background(), "starting server",
+func (s *Server) Run(ctx context.Context) error {
+	s.log.Info(ctx, "starting server",
 		zap.String("addr", s.server.Addr),
 		zap.String("timeout", s.cfg.Timeout.Server.String()))
 	err := s.server.ListenAndServe()
@@ -71,12 +72,12 @@ func (s *Server) Run() error {
 
 	return err
 }
-func (s *Server) Close() error {
-	ctx, cancel := context.WithTimeout(context.Background(), s.cfg.Timeout.Server)
+func (s *Server) Close(ctx context.Context) error {
+	closeCtx, cancel := context.WithTimeout(ctx, s.cfg.Timeout.Server)
 	defer cancel()
 
-	if err := s.server.Shutdown(ctx); err != nil {
-		s.log.Warn(ctx, "failed to shutdown server", zap.Error(err))
+	if err := s.server.Shutdown(closeCtx); err != nil {
+		s.log.Warn(closeCtx, "failed to shutdown server", zap.Error(err))
 
 		if closeErr := s.server.Close(); closeErr != nil {
 			return fmt.Errorf("shutdown error: %w, close error: %w", err, closeErr)
