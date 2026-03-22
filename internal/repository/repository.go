@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"time"
@@ -19,44 +20,45 @@ import (
 	"go.uber.org/zap"
 )
 
-// PostgresConfig содержит настройки для подключения к Postgres
+var (
+	ErrMigrationsDirNotFound = errors.New("migrations directory not found")
+)
+
 type PostgresConfig struct {
-	Host            string        `yaml:"host"        env:"POSTGRES_HOST"         env-default:"localhost"`
-	Port            string        `yaml:"port"        env:"POSTGRES_PORT"         env-default:"5432"`
-	Username        string        `yaml:"user"        env:"POSTGRES_USER"         env-default:"postgres"`
-	Password        string        `yaml:"password"    env:"POSTGRES_PASSWORD"     env-default:"postgres"`
-	Database        string        `yaml:"dbname"      env:"POSTGRES_DB"           env-default:"postgres"`
-	SSLMode         string        `yaml:"sslmode"     env:"POSTGRES_SSL_MODE"     env-default:"disable"`
+	Host            string        `yaml:"host" env:"POSTGRES_HOST" env-default:"localhost"`
+	Port            string        `yaml:"port" env:"POSTGRES_PORT" env-default:"5432"`
+	Username        string        `yaml:"user" env:"POSTGRES_USER" env-default:"postgres"`
+	Password        string        `yaml:"password" env:"POSTGRES_PASSWORD" env-default:"postgres"`
+	Database        string        `yaml:"dbname" env:"POSTGRES_DB" env-default:"postgres"`
+	SSLMode         string        `yaml:"sslmode" env:"POSTGRES_SSL_MODE" env-default:"disable"`
 	MigrationsPath  string        `yaml:"migrations_path" env:"GOOSE_MIGRATION_DIR" env-default:"./migrations"`
-	MaxOpenConns    int32         `yaml:"max_open_conns"    env:"PG_MAX_OPEN_CONNS"    env-default:"25"`
-	MaxIdleConns    int32         `yaml:"max_idle_conns"    env:"PG_MAX_IDLE_CONNS"    env-default:"5"`
+	MaxOpenConns    int32         `yaml:"max_open_conns" env:"PG_MAX_OPEN_CONNS" env-default:"25"`
+	MaxIdleConns    int32         `yaml:"max_idle_conns" env:"PG_MAX_IDLE_CONNS" env-default:"5"`
 	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime" env:"PG_CONN_MAX_LIFETIME" env-default:"1h"`
 	ConnMaxIdleTime time.Duration `yaml:"conn_max_idle_time" env:"PG_MAX_CONN_IDLE_TIME" env-default:"30m"`
-	Timeout         time.Duration `yaml:"timeout"           env:"PG_TIMEOUT"           env-default:"5s"`
+	Timeout         time.Duration `yaml:"timeout" env:"PG_TIMEOUT" env-default:"5s"`
 }
 
-// GetConnString формирует строку подключения
 func (c *PostgresConfig) GetConnString() string {
+	hostPort := net.JoinHostPort(c.Host, c.Port)
+
 	return fmt.Sprintf(
-		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
-		c.Username, c.Password, c.Host, c.Port, c.Database, c.SSLMode,
+		"postgres://%s:%s@%s/%s?sslmode=%s",
+		c.Username, c.Password, hostPort, c.Database, c.SSLMode,
 	)
 }
 
-// NewPool создаёт пул соединений с учётом всех параметров конфига
 func NewPool(ctx context.Context, cfg PostgresConfig) (*pgxpool.Pool, error) {
 	poolCfg, err := pgxpool.ParseConfig(cfg.GetConnString())
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse postgres config: %w", err)
 	}
 
-	// Параметры пула
 	poolCfg.MaxConns = cfg.MaxOpenConns
 	poolCfg.MinConns = cfg.MaxIdleConns
 	poolCfg.MaxConnLifetime = cfg.ConnMaxLifetime
 	poolCfg.MaxConnIdleTime = cfg.ConnMaxIdleTime
 
-	// Установка таймаута для подключения (через контекст)
 	ctx, cancel := context.WithTimeout(ctx, cfg.Timeout)
 	defer cancel()
 
@@ -65,7 +67,6 @@ func NewPool(ctx context.Context, cfg PostgresConfig) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("failed to create connection pool: %w", err)
 	}
 
-	// Проверим, что db доступна
 	if err = pool.Ping(ctx); err != nil {
 		return nil, fmt.Errorf("failed to ping database: %w", err)
 	}
@@ -73,7 +74,6 @@ func NewPool(ctx context.Context, cfg PostgresConfig) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
-// NewRepositoryWithTxManager создаёт репозиторий и транзакционный менеджер
 func NewRepositoryWithTxManager(ctx context.Context, cfg PostgresConfig) (*postgres.Repositories, *manager.Manager, error) {
 	pool, err := NewPool(ctx, cfg)
 	if err != nil {
@@ -90,30 +90,36 @@ func NewRepositoryWithTxManager(ctx context.Context, cfg PostgresConfig) (*postg
 	return repo, trManager, nil
 }
 
-// Migrate выполняет миграции используя golang-migrate
 func Migrate(ctx context.Context, cfg PostgresConfig) error {
 	connString := cfg.GetConnString()
-	log := logger.GetLoggerFromCtx(ctx)
+	log := logger.From(ctx)
 	var migrationPath string
 
-	// Основной путь из конфига (если задан)
 	if cfg.MigrationsPath != "" {
 		if info, err := os.Stat(cfg.MigrationsPath); err == nil && info.IsDir() {
-			migrationPath, _ = filepath.Abs(cfg.MigrationsPath)
+			migrationPath, err = filepath.Abs(cfg.MigrationsPath)
+			if err != nil {
+				return fmt.Errorf("failed to get absolute path for migrations: %w", err)
+			}
+			log.Info(ctx, "using migrations path from config", zap.String("path", migrationPath))
 		}
 	}
-	// fallback search
 	if migrationPath == "" {
 		migrationPaths := []string{"migrations", "./migrations", "../migrations", "../../migrations"}
 		for _, path := range migrationPaths {
 			if info, err := os.Stat(path); err == nil && info.IsDir() {
-				migrationPath, _ = filepath.Abs(path)
+				migrationPath, err = filepath.Abs(path)
+				if err != nil {
+					return fmt.Errorf("failed to get absolute path for migrations: %w", err)
+				}
+				log.Info(ctx, "found migrations directory", zap.String("path", migrationPath))
+
 				break
 			}
 		}
 	}
 	if migrationPath == "" {
-		return fmt.Errorf("migrations directory not found")
+		return ErrMigrationsDirNotFound
 	}
 	m, err := migrate.New("file://"+migrationPath, connString)
 	if err != nil {
@@ -134,5 +140,6 @@ func Migrate(ctx context.Context, cfg PostgresConfig) error {
 	}
 
 	log.Info(ctx, "migrated successfully")
+
 	return nil
 }
