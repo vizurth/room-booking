@@ -3,15 +3,15 @@ package handler
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
-	"go.uber.org/zap"
-
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
+	"go.uber.org/zap"
 )
 
 type RoomHandler struct {
@@ -33,12 +33,13 @@ func (h *RoomHandler) RegisterRoutes(r gin.IRouter) {
 }
 
 func (h *RoomHandler) ListRooms(c *gin.Context) {
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	rooms, err := h.uc.GetAllRooms(c)
 	if err != nil {
 		log.Error(c, "failed to get rooms:", zap.Error(err))
 		c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
+
 		return
 	}
 
@@ -46,25 +47,27 @@ func (h *RoomHandler) ListRooms(c *gin.Context) {
 }
 
 func (h *RoomHandler) CreateRoom(c *gin.Context) {
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	var req models.CreateRoomRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	if req.Name == "" || req.Capacity <= 0 {
 		log.Error(c, "name is required and capacity must be greater than 0")
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	room, err := h.uc.CreateRoom(c.Request.Context(), req.Name, req.Description, req.Capacity)
 	if err != nil {
 		switch {
-		case errors.As(err, &domain.ErrRoomAlreadyExists):
+		case errors.Is(err, domain.ErrRoomAlreadyExists):
 			log.Error(c, "room with this name already exists:", zap.Error(err))
 			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.Is(err, domain.ErrInvalidRoomName):
@@ -76,6 +79,7 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 			log.Error(c, "failed to create room:", zap.Error(err))
 			c.JSON(http.StatusBadRequest, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
+
 		return
 	}
 
@@ -84,7 +88,7 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 		Name:        room.Name,
 		Description: room.Description,
 		Capacity:    room.Capacity,
-		CreatedAt:   room.CreatedAt.Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt:   room.CreatedAt.Format(time.RFC3339),
 	}
 	c.JSON(http.StatusCreated, gin.H{"room": resp})
 }

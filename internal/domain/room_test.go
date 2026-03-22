@@ -8,6 +8,7 @@ import (
 )
 
 func TestRoom_Validate(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		room     domain.Room
@@ -57,6 +58,7 @@ func TestRoom_Validate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			result := tt.room.Validate()
 			assert.Equal(t, tt.expected, result, "Expected Validate to return %v for room name '%s' and capacity %d", tt.expected, tt.room.Name, tt.room.Capacity)
 		})

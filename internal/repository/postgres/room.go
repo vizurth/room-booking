@@ -35,6 +35,7 @@ func (r *roomRepository) Create(ctx context.Context, room *domain.Room) error {
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return domain.ErrRoomAlreadyExists
 		}
+
 		return err
 	}
 
@@ -54,13 +55,14 @@ func (r *roomRepository) GetAll(ctx context.Context) ([]*domain.Room, error) {
 	var rooms []*domain.Room
 	for rows.Next() {
 		var room domain.Room
-		if err = rows.Scan(&room.Id, &room.Name, &room.Description, &room.Capacity); err != nil {
+		if err := rows.Scan(&room.Id, &room.Name, &room.Description, &room.Capacity); err != nil {
 			return nil, err
 		}
 		rooms = append(rooms, &room)
 	}
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+
 	return rooms, nil
 }

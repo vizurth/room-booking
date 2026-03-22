@@ -26,7 +26,7 @@ func (uc *roomUseCase) CreateRoom(ctx context.Context, name, description string,
 		Name:        name,
 		Description: description,
 		Capacity:    capacity,
-		CreatedAt:   time.Now(),
+		CreatedAt:   time.Now().UTC(),
 	}
 
 	if err := room.Validate(); err != nil {
@@ -37,6 +37,7 @@ func (uc *roomUseCase) CreateRoom(ctx context.Context, name, description string,
 		if errors.Is(err, domain.ErrRoomAlreadyExists) {
 			return nil, fmt.Errorf("create room: %w", err)
 		}
+
 		return nil, fmt.Errorf("create room: %w", err)
 	}
 
