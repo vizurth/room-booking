@@ -7,9 +7,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
+	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
 	"github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
+	"go.uber.org/zap"
 )
 
 type ScheduleHandler struct {
@@ -30,21 +32,26 @@ func (h *ScheduleHandler) RegisterRoutes(r gin.IRouter) {
 }
 
 func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
+	log := logger.GetLoggerFromCtx(c)
+
 	// TODO: в README.md указать что в req не пишем roomId, потому что оно и так берется из ссылки и то что сами генерируем id расписания
 	roomID := c.Param("roomId")
 	var req models.CreateScheduleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		return
 	}
 
 	if len(req.DaysOfWeek) == 0 {
+		log.Error(c, "days of week cannot be empty")
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		return
 	}
 
 	for _, day := range req.DaysOfWeek {
 		if day < 1 || day > 7 {
+			log.Error(c, "invalid day of week:", zap.Int("day", day))
 			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 			return
 		}
@@ -59,10 +66,13 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.As(err, &domain.ErrRoomNotFound):
+			log.Error(c, "room not found:", zap.String("roomId", roomID), zap.Error(err))
 			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.As(err, &domain.ErrScheduleAlreadyExists):
+			log.Error(c, "schedule for this room already exists and cannot be changed:", zap.String("roomId", roomID), zap.Error(err))
 			c.JSON(400, errorResp("SCHEDULE_EXISTS", "schedule for this room already exists and cannot be changed"))
 		default:
+			log.Error(c, "failed to create schedule:", zap.String("roomId", roomID), zap.Error(err))
 			c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
 		return
