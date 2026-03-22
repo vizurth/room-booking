@@ -7,9 +7,11 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
+	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
 	"github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
+	"go.uber.org/zap"
 )
 
 type BookingHandler struct {
@@ -33,15 +35,19 @@ func (h *BookingHandler) RegisterRoutes(r gin.IRouter) {
 }
 
 func (h *BookingHandler) CreateBooking(c *gin.Context) {
+	log := logger.GetLoggerFromCtx(c)
+
 	userId := c.GetString("userId")
 
 	var req models.CreateBookingRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		return
 	}
 
 	if req.SlotId == "" {
+		log.Error(c, "slotId is required")
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		return
 	}
@@ -50,10 +56,13 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.As(err, &domain.ErrBookingNotFound):
+			log.Error(c, "booking is not found:", zap.String("userId", userId), zap.Error(err))
 			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.As(err, &domain.ErrSlotAlreadyBooked):
+			log.Error(c, "slot already booked:", zap.String("userId", userId), zap.Error(err))
 			c.JSON(400, errorResp("SLOT_ALREADY_BOOKED", "slot is already booked"))
 		default:
+			log.Error(c, "failed to create booking:", zap.String("userId", userId), zap.Error(err))
 			c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
 		return
@@ -73,15 +82,19 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 }
 
 func (h *BookingHandler) ListUserBookings(c *gin.Context) {
+	log := logger.GetLoggerFromCtx(c)
+
 	pageStr := c.DefaultQuery("page", "1")
 	pageSizeStr := c.DefaultQuery("page_size", "20")
 
 	page, err := strconv.Atoi(pageStr)
 	if err != nil || page < 1 {
+		log.Error(c, "invalid page parameter:", zap.String("page", pageStr), zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 	}
 	pageSize, err := strconv.Atoi(pageSizeStr)
 	if err != nil || pageSize < 1 || pageSize > 100 {
+		log.Error(c, "invalid pageSize parameter:", zap.String("page_size", pageSizeStr), zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 	}
 
@@ -89,6 +102,7 @@ func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 
 	bookings, err := h.uc.GetAllBookings(c.Request.Context(), pageSize, offset)
 	if err != nil {
+		log.Error(c, "failed to get bookings:", zap.Error(err))
 		c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
 		return
 	}
@@ -116,10 +130,13 @@ func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 }
 
 func (h *BookingHandler) ListMyBookings(c *gin.Context) {
+	log := logger.GetLoggerFromCtx(c)
+
 	userId := c.GetString("userId") // в api.yaml написано user_id я решил юзать userId, так как в коде уже используется такое имя для хранения id пользователя из токена
 
 	bookings, err := h.uc.GetMyBookings(c.Request.Context(), userId)
 	if err != nil {
+		log.Error(c, "failed to get user bookings:", zap.String("userId", userId), zap.Error(err))
 		c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
 		return
 	}
@@ -142,10 +159,13 @@ func (h *BookingHandler) ListMyBookings(c *gin.Context) {
 }
 
 func (h *BookingHandler) CancelBooking(c *gin.Context) {
+	log := logger.GetLoggerFromCtx(c)
+
 	userId := c.GetString("userId")
 	bookingId := c.Param("bookingId")
 
 	if bookingId == "" {
+		log.Error(c, "bookingId is required")
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
 		return
 	}
@@ -154,10 +174,13 @@ func (h *BookingHandler) CancelBooking(c *gin.Context) {
 	if err != nil {
 		switch {
 		case errors.As(err, &domain.ErrBookingNotFound):
+			log.Error(c, "booking not found:", zap.String("bookingId", bookingId), zap.Error(err))
 			c.JSON(http.StatusNotFound, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.As(err, &domain.ErrForbidden):
+			log.Error(c, "forbidden to cancel booking:", zap.String("bookingId", bookingId), zap.String("userId", userId), zap.Error(err))
 			c.JSON(http.StatusForbidden, errorResp("FORBIDDEN", "cannot cancel another user's booking"))
 		default:
+			log.Error(c, "failed to cancel booking:", zap.String("bookingId", bookingId), zap.String("userId", userId), zap.Error(err))
 			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
 		return
