@@ -1,5 +1,5 @@
 http:
-  host: "127.0.0.1"
+  host: "avito-service"
   port: "8080"
   timeout:
     server: "60s"
@@ -7,7 +7,7 @@ http:
     read: "10s"
     idle: "120s"
 postgres:
-  host: "localhost"
+  host: "postgres"
   port: "5432"
   user: "postgres"
   password: "postgres"

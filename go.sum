@@ -4,8 +4,6 @@ github.com/Azure/go-ansiterm v0.0.0-20230124172434-306776ec8161/go.mod h1:xomTg6
 github.com/BurntSushi/toml v1.2.1 h1:9F2/+DoOYIOksmaJFPw1tGFy1eDnIJXg+UHjuD8lTak=
 github.com/BurntSushi/toml v1.2.1/go.mod h1:CxXYINrC8qIiEnFrOxCa7Jy5BFHlXnUU2pbicEuybxQ=
 github.com/DATA-DOG/go-sqlmock v1.5.2/go.mod h1:88MAG/4G7SMwSE3CeA0ZKzrT5CiOU3OJ+JlNzwDqpNU=
-github.com/Killazius/avito-pr v0.0.0-20251118141259-fe6892b5ba39 h1:iDtX/hhBGT77f1QlxclT63ZzwAzS4gTX0RcPvwpNtNk=
-github.com/Killazius/avito-pr v0.0.0-20251118141259-fe6892b5ba39/go.mod h1:N54xJlvAhXj/vvkSXJL7+q3g1VE+dAfs4zfRrJcVLjg=
 github.com/Microsoft/go-winio v0.6.2 h1:F2VQgta7ecxGYO8k3ZZz3RS8fVIXVxONVUPlNERoyfY=
 github.com/Microsoft/go-winio v0.6.2/go.mod h1:yd8OoFMLzJbo9gZq8j5qaps8bJ9aShtEA8Ipt1oGCvU=
 github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2 v2.0.2 h1:2C+vPF45XlFHbZDa7byVLV80oUIzbirawgfI+tkXTwY=

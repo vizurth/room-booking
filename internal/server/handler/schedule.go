@@ -7,10 +7,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
+	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
-	"github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
 	"go.uber.org/zap"
 )
 

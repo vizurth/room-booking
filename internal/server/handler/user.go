@@ -2,6 +2,7 @@ package handler
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -104,6 +105,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 }
 
 func (h *UserHandler) DummyLogin(c *gin.Context) {
+	fmt.Println("DummyLogin called")
 	log := logger.GetLoggerFromCtx(c)
 
 	var req models.DummyLoginRequest

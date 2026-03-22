@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strconv"
 	"time"
 
 	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
@@ -22,18 +21,18 @@ import (
 
 // PostgresConfig содержит настройки для подключения к Postgres
 type PostgresConfig struct {
-	Host            string        `env:"POSTGRES_HOST"         env-default:"localhost"`
-	Port            string        `env:"POSTGRES_PORT"         env-default:"5432"`
-	Username        string        `env:"POSTGRES_USER"         env-default:"postgres"`
-	Password        string        `env:"POSTGRES_PASSWORD"     env-default:"postgres"`
-	Database        string        `env:"POSTGRES_DB"           env-default:"postgres"`
-	SSLMode         string        `env:"POSTGRES_SSL_MODE"     env-default:"disable"`
-	MigrationsPath  string        `env:"GOOSE_MIGRATION_DIR"   env-default:"./migrations"`
-	MaxOpenConns    int32         `env:"PG_MAX_OPEN_CONNS"    env-default:"25"       yaml:"max_open_conns"`
-	MaxIdleConns    int32         `env:"PG_MAX_IDLE_CONNS"    env-default:"5"        yaml:"max_idle_conns"`
-	ConnMaxLifetime time.Duration `env:"PG_CONN_MAX_LIFETIME" env-default:"1h"       yaml:"conn_max_lifetime"`
-	ConnMaxIdleTime time.Duration `env:"PG_CONN_MAX_IDLE_TIME" env-default:"30m"     yaml:"conn_max_idle_time"`
-	Timeout         time.Duration `env:"PG_TIMEOUT"           env-default:"5s"       yaml:"timeout"`
+	Host            string        `yaml:"host"        env:"POSTGRES_HOST"         env-default:"localhost"`
+	Port            string        `yaml:"port"        env:"POSTGRES_PORT"         env-default:"5432"`
+	Username        string        `yaml:"user"        env:"POSTGRES_USER"         env-default:"postgres"`
+	Password        string        `yaml:"password"    env:"POSTGRES_PASSWORD"     env-default:"postgres"`
+	Database        string        `yaml:"dbname"      env:"POSTGRES_DB"           env-default:"postgres"`
+	SSLMode         string        `yaml:"sslmode"     env:"POSTGRES_SSL_MODE"     env-default:"disable"`
+	MigrationsPath  string        `yaml:"migrations_path" env:"GOOSE_MIGRATION_DIR" env-default:"./migrations"`
+	MaxOpenConns    int32         `yaml:"max_open_conns"    env:"PG_MAX_OPEN_CONNS"    env-default:"25"`
+	MaxIdleConns    int32         `yaml:"max_idle_conns"    env:"PG_MAX_IDLE_CONNS"    env-default:"5"`
+	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime" env:"PG_CONN_MAX_LIFETIME" env-default:"1h"`
+	ConnMaxIdleTime time.Duration `yaml:"conn_max_idle_time" env:"PG_MAX_CONN_IDLE_TIME" env-default:"30m"`
+	Timeout         time.Duration `yaml:"timeout"           env:"PG_TIMEOUT"           env-default:"5s"`
 }
 
 // GetConnString формирует строку подключения

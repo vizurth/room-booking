@@ -6,7 +6,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
-	myjwt "github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
+	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 )
 
 const (

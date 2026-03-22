@@ -33,10 +33,10 @@ func New() (*Config, error) {
 
 	if configPath == "" {
 		candidates := []string{
-			"./configs/config.yaml",
-			"configs/config.yaml",
-			"../configs/config.yaml",
-			"../../configs/config.yaml",
+			"./config/config.yaml",
+			"config/config.yaml",
+			"../config/config.yaml",
+			"../../config/config.yaml",
 		}
 		for _, path := range candidates {
 			if _, err := os.Stat(path); err == nil {

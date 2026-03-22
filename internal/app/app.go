@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"
+	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	"github.com/vizurth/test-backend-1-vizurth/internal/repository"
 	"github.com/vizurth/test-backend-1-vizurth/internal/repository/postgres"
@@ -16,7 +17,6 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/handler"
 	"github.com/vizurth/test-backend-1-vizurth/internal/usecase"
 	"github.com/vizurth/test-backend-1-vizurth/internal/worker"
-	myjwt "github.com/vizurth/test-backend-1-vizurth/pkg/jwt"
 	"go.uber.org/zap"
 )
 
