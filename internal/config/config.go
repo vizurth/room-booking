@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -10,8 +11,12 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/repository"
 )
 
+var (
+	ErrConfigNotFound = errors.New("config file not found: set CONFIG_PATH or place config.yaml in ./configs/")
+)
+
 type Config struct {
-	Server   HTTPConfig                `yaml:"server"`
+	Server   HTTPConfig                `yaml:"http"`
 	Postgres repository.PostgresConfig `yaml:"postgres"`
 }
 
@@ -41,21 +46,31 @@ func New() (*Config, error) {
 		for _, path := range candidates {
 			if _, err := os.Stat(path); err == nil {
 				configPath = path
+
 				break
 			}
 		}
 	}
 
 	if configPath == "" {
-		return nil, fmt.Errorf("config file not found: set CONFIG_PATH or place config.yaml in ./configs/")
+		return nil, ErrConfigNotFound
 	}
 
 	if err := cleanenv.ReadConfig(configPath, &cfg); err != nil {
 		return nil, fmt.Errorf("error reading config %q: %w", configPath, err)
 	}
+
 	return &cfg, nil
 }
 
 func (h *HTTPConfig) GetAddr() string {
-	return net.JoinHostPort(h.Host, h.Port)
+	host, port := h.Host, h.Port
+	if host == "" {
+		host = "0.0.0.0"
+	}
+	if port == "" {
+		port = "8080"
+	}
+
+	return net.JoinHostPort(host, port)
 }
