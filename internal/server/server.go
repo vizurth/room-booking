@@ -8,6 +8,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"
+	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	"go.uber.org/zap"
 )
 
@@ -18,15 +19,15 @@ type Server struct {
 	server *http.Server
 	cfg    config.HTTPConfig
 	router gin.IRouter
-	log    *zap.Logger
+	log    *logger.Logger
 }
 
 func New(
-	log *zap.Logger,
+	log *logger.Logger,
 	cfg config.HTTPConfig,
 	handlers ...Handler,
 ) *Server {
-	router := registerRoutes(log, handlers...)
+	router := registerRoutes(handlers...)
 
 	return &Server{
 		server: &http.Server{
@@ -42,7 +43,7 @@ func New(
 	}
 }
 
-func registerRoutes(log *zap.Logger, handlers ...Handler) *gin.Engine {
+func registerRoutes(handlers ...Handler) *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 
@@ -55,11 +56,11 @@ func registerRoutes(log *zap.Logger, handlers ...Handler) *gin.Engine {
 
 func (s *Server) MustRun() {
 	if err := s.Run(); err != nil {
-		s.log.Panic("failed to run server", zap.Error(err))
+		s.log.Error(context.Background(), "failed to run server", zap.Error(err))
 	}
 }
 func (s *Server) Run() error {
-	s.log.Info("starting server",
+	s.log.Info(context.Background(), "starting server",
 		zap.String("addr", s.server.Addr),
 		zap.String("timeout", s.cfg.Timeout.Server.String()))
 	err := s.server.ListenAndServe()
@@ -75,7 +76,7 @@ func (s *Server) Close() error {
 	defer cancel()
 
 	if err := s.server.Shutdown(ctx); err != nil {
-		s.log.Warn("failed to shutdown server", zap.Error(err))
+		s.log.Warn(ctx, "failed to shutdown server", zap.Error(err))
 
 		if closeErr := s.server.Close(); closeErr != nil {
 			return fmt.Errorf("shutdown error: %w, close error: %w", err, closeErr)
