@@ -31,14 +31,6 @@ func GetLoggerFromCtx(ctx context.Context) *Logger {
 	if l, ok := ctx.Value(KeyForLogger).(*Logger); ok {
 		return l
 	}
-	return nil
-}
-
-// GetOrCreateLoggerFromCtx возвращает логгер из контекста или создаёт новый
-func GetOrCreateLoggerFromCtx(ctx context.Context) *Logger {
-	if l, ok := ctx.Value(KeyForLogger).(*Logger); ok {
-		return l
-	}
 	l, _ := zap.NewProduction()
 	return &Logger{l: l}
 }
