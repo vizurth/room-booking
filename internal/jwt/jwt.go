@@ -7,10 +7,15 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+var (
+	ErrInvalidTokenClaims = fmt.Errorf("invalid token claims")
+)
+
 type CustomClaims struct {
+	jwt.RegisteredClaims
+
 	UserID string `json:"user_id"`
 	Role   string `json:"role"`
-	jwt.RegisteredClaims
 }
 
 type TokenManager struct {
@@ -25,7 +30,7 @@ func NewTokenManager(secretKey string, ttl time.Duration) *TokenManager {
 	}
 }
 
-func (m *TokenManager) GenerateToken(userID string, role string) (string, error) {
+func (m *TokenManager) GenerateToken(userID, role string) (string, error) {
 	claims := CustomClaims{
 		UserID: userID,
 		Role:   role,
@@ -50,6 +55,7 @@ func (m *TokenManager) ParseToken(tokenString string) (*CustomClaims, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
 		}
+
 		return m.secretKey, nil
 	})
 
@@ -61,5 +67,5 @@ func (m *TokenManager) ParseToken(tokenString string) (*CustomClaims, error) {
 		return claims, nil
 	}
 
-	return nil, fmt.Errorf("invalid token claims")
+	return nil, ErrInvalidTokenClaims
 }

@@ -10,9 +10,18 @@ func NewBcryptHasher() *BcryptHasher {
 
 func (h *BcryptHasher) Hash(password string) (string, error) {
 	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+
 	return string(bytes), err
 }
 
 func (h *BcryptHasher) Compare(hash, password string) error {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+}
+
+func (h *BcryptHasher) HashPassword(password string) (string, error) {
+	return h.Hash(password)
+}
+
+func (h *BcryptHasher) CompareHashAndPassword(password, hash string) error {
+	return h.Compare(hash, password)
 }
