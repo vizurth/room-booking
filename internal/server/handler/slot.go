@@ -74,6 +74,9 @@ func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 		})
 	}
 
+	if len(slotsInfo) == 0 {
+		slotsInfo = []models.SlotInfo{}
+	}
 	c.JSON(http.StatusOK, gin.H{"slots": slotsInfo})
 }
 

@@ -44,7 +44,7 @@ func (r *roomRepository) Create(ctx context.Context, room *domain.Room) error {
 
 func (r *roomRepository) GetAll(ctx context.Context) ([]*domain.Room, error) {
 	conn := r.getter.DefaultTrOrDB(ctx, r.pool)
-	query := `SELECT id, name, description, capacity FROM rooms`
+	query := `SELECT id, name, description, capacity, created_at FROM rooms`
 
 	rows, err := conn.Query(ctx, query)
 	if err != nil {
@@ -55,7 +55,7 @@ func (r *roomRepository) GetAll(ctx context.Context) ([]*domain.Room, error) {
 	var rooms []*domain.Room
 	for rows.Next() {
 		var room domain.Room
-		if err := rows.Scan(&room.Id, &room.Name, &room.Description, &room.Capacity); err != nil {
+		if err := rows.Scan(&room.Id, &room.Name, &room.Description, &room.Capacity, &room.CreatedAt); err != nil {
 			return nil, err
 		}
 		rooms = append(rooms, &room)

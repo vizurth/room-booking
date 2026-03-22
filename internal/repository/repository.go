@@ -25,18 +25,18 @@ var (
 )
 
 type PostgresConfig struct {
-	Host            string        `yaml:"host" env:"POSTGRES_HOST" env-default:"localhost"`
-	Port            string        `yaml:"port" env:"POSTGRES_PORT" env-default:"5432"`
-	Username        string        `yaml:"user" env:"POSTGRES_USER" env-default:"postgres"`
-	Password        string        `yaml:"password" env:"POSTGRES_PASSWORD" env-default:"postgres"`
-	Database        string        `yaml:"dbname" env:"POSTGRES_DB" env-default:"postgres"`
-	SSLMode         string        `yaml:"sslmode" env:"POSTGRES_SSL_MODE" env-default:"disable"`
-	MigrationsPath  string        `yaml:"migrations_path" env:"GOOSE_MIGRATION_DIR" env-default:"./migrations"`
-	MaxOpenConns    int32         `yaml:"max_open_conns" env:"PG_MAX_OPEN_CONNS" env-default:"25"`
-	MaxIdleConns    int32         `yaml:"max_idle_conns" env:"PG_MAX_IDLE_CONNS" env-default:"5"`
-	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime" env:"PG_CONN_MAX_LIFETIME" env-default:"1h"`
-	ConnMaxIdleTime time.Duration `yaml:"conn_max_idle_time" env:"PG_MAX_CONN_IDLE_TIME" env-default:"30m"`
-	Timeout         time.Duration `yaml:"timeout" env:"PG_TIMEOUT" env-default:"5s"`
+	Host            string        `yaml:"host" env:"POSTGRES_HOST"`
+	Port            string        `yaml:"port" env:"POSTGRES_PORT"`
+	Username        string        `yaml:"user" env:"POSTGRES_USER"`
+	Password        string        `yaml:"password" env:"POSTGRES_PASSWORD"`
+	Database        string        `yaml:"dbname" env:"POSTGRES_DBNAME"`
+	SSLMode         string        `yaml:"sslmode" env:"POSTGRES_SSLMODE"`
+	MigrationsPath  string        `yaml:"migrations_path" env:"POSTGRES_MIGRATIONS_PATH"`
+	MaxOpenConns    int32         `yaml:"max_open_conns" env:"POSTGRES_MAX_OPEN_CONNS"`
+	MaxIdleConns    int32         `yaml:"max_idle_conns" env:"POSTGRES_MAX_IDLE_CONNS"`
+	ConnMaxLifetime time.Duration `yaml:"conn_max_lifetime" env:"POSTGRES_CONN_MAX_LIFETIME"`
+	ConnMaxIdleTime time.Duration `yaml:"conn_max_idle_time" env:"POSTGRES_CONN_MAX_IDLE_TIME"`
+	Timeout         time.Duration `yaml:"timeout" env:"POSTGRES_TIMEOUT"`
 }
 
 func (c *PostgresConfig) GetConnString() string {
@@ -113,7 +113,6 @@ func Migrate(ctx context.Context, cfg PostgresConfig) error {
 					return fmt.Errorf("failed to get absolute path for migrations: %w", err)
 				}
 				log.Info(ctx, "found migrations directory", zap.String("path", migrationPath))
-
 				break
 			}
 		}
@@ -126,20 +125,15 @@ func Migrate(ctx context.Context, cfg PostgresConfig) error {
 		return fmt.Errorf("failed to create migration instance: %w", err)
 	}
 
-	retries := 5
-	for i := 0; i < retries; i++ {
-		err = m.Up()
-		if err == nil {
-			break
+	err = m.Up()
+	if err != nil {
+		if errors.Is(err, migrate.ErrNoChange) {
+			log.Info(ctx, "no new migrations to apply")
+			return nil
 		}
-		log.Info(ctx, "migration failed, retrying...", zap.Error(err))
-		time.Sleep(time.Duration(i+1) * time.Second)
-	}
-	if err != nil && !errors.Is(err, migrate.ErrNoChange) {
 		return fmt.Errorf("failed to run migrations: %w", err)
 	}
 
 	log.Info(ctx, "migrated successfully")
-
 	return nil
 }

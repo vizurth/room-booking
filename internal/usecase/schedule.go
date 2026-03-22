@@ -30,6 +30,8 @@ func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, da
 		return nil, fmt.Errorf("parse end time: %w", err)
 	}
 
+	// Normalize times to the same date for comparison
+
 	if !startTimeParsed.Before(endTimeParsed) {
 		return nil, domain.ErrStartTimeBeforeEndTime
 	}

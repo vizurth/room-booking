@@ -49,6 +49,7 @@ type CreateRoomResponse struct {
 // Schedule.
 type CreateScheduleRequest struct {
 	// Тут было сказано добавлять еще id самого расписания, но я его буду генерировать в usecase
+	// TODO: сделаем startTime и endTime типом time.Time, а не string, чтобы не парсить их в usecaseку
 	DaysOfWeek []int  `json:"daysOfWeek"`
 	StartTime  string `json:"startTime"`
 	EndTime    string `json:"endTime"`
