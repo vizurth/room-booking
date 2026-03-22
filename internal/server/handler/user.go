@@ -2,8 +2,8 @@ package handler
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
@@ -30,18 +30,20 @@ func (h *UserHandler) RegisterRoutes(r gin.IRouter) {
 }
 
 func (h *UserHandler) Register(c *gin.Context) {
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	var req models.RegisterRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	if req.Email == "" || req.Password == "" || (req.Role != "admin" && req.Role != "user") {
 		log.Error(c, "email or password or role is required")
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
@@ -55,6 +57,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 			log.Error(c, "failed to register user:", zap.Error(err))
 			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
+
 		return
 	}
 
@@ -62,28 +65,29 @@ func (h *UserHandler) Register(c *gin.Context) {
 		ID:        user.Id,
 		Email:     user.Email,
 		Role:      string(user.Role),
-		CreatedAt: user.RegisteredAt.Format("2006-01-02T15:04:05Z07:00"),
+		CreatedAt: user.RegisteredAt.Format(time.RFC3339),
 	}
 	c.JSON(http.StatusCreated, gin.H{"user": resp})
 }
 
 func (h *UserHandler) Login(c *gin.Context) {
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	var req models.LoginRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	if req.Email == "" || req.Password == "" {
 		log.Error(c, "email or password is required")
 		c.JSON(http.StatusUnauthorized, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
-
 	token, err := h.uc.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		switch {
@@ -94,6 +98,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 			log.Error(c, "failed to login user:", zap.Error(err))
 			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
+
 		return
 	}
 
@@ -105,19 +110,20 @@ func (h *UserHandler) Login(c *gin.Context) {
 }
 
 func (h *UserHandler) DummyLogin(c *gin.Context) {
-	fmt.Println("DummyLogin called")
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	var req models.DummyLoginRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	if req.Role != "admin" && req.Role != "user" {
 		log.Error(c, "invalid role:", zap.String("role", req.Role))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
@@ -125,6 +131,7 @@ func (h *UserHandler) DummyLogin(c *gin.Context) {
 	if err != nil {
 		log.Error(c, "failed to dummy login user:", zap.Error(err))
 		c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
+
 		return
 	}
 

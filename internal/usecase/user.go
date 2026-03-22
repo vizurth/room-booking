@@ -25,10 +25,11 @@ type userUseCase struct {
 	hasher   PasswordHasher
 }
 
-func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator) *userUseCase {
+func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator, hasher PasswordHasher) *userUseCase {
 	return &userUseCase{
 		userRepo: userRepo,
 		tokenGen: tokenGen,
+		hasher:   hasher,
 	}
 }
 
@@ -50,6 +51,7 @@ func (uc *userUseCase) Register(ctx context.Context, email, password string) (*d
 		if errors.Is(err, domain.ErrUserAlreadyExists) {
 			return nil, fmt.Errorf("register: %w", err)
 		}
+
 		return nil, fmt.Errorf("register: %w", err)
 	}
 
@@ -62,6 +64,7 @@ func (uc *userUseCase) Login(ctx context.Context, email, password string) (strin
 		if errors.Is(err, domain.ErrUserNotFound) {
 			return "", fmt.Errorf("login: %w", err)
 		}
+
 		return "", fmt.Errorf("login: %w", err)
 	}
 
@@ -76,7 +79,6 @@ func (uc *userUseCase) Login(ctx context.Context, email, password string) (strin
 	}
 
 	return token, nil
-
 }
 
 func (uc *userUseCase) DummyLogin(ctx context.Context, role string) (string, error) {
@@ -87,18 +89,18 @@ func (uc *userUseCase) DummyLogin(ctx context.Context, role string) (string, err
 	email := role + "@example.com"
 	user, err := uc.userRepo.GetByEmail(ctx, email)
 	if err != nil {
-		if errors.Is(err, domain.ErrUserNotFound) {
-			user = &domain.User{
-				Id:           uuid.New().String(),
-				Email:        email,
-				PasswordHash: "dummy_hash",
-				Role:         domain.Role(role),
-				RegisteredAt: time.Now(),
-			}
-			err = uc.userRepo.Create(ctx, user)
-			if err != nil {
-				return "", fmt.Errorf("dummy login: %w", err)
-			}
+		if !errors.Is(err, domain.ErrUserNotFound) {
+			return "", fmt.Errorf("dummy login: %w", err)
+		}
+		user = &domain.User{
+			Id:           uuid.New().String(),
+			Email:        email,
+			PasswordHash: "dummy_hash",
+			Role:         domain.Role(role),
+			RegisteredAt: time.Now(),
+		}
+		if err = uc.userRepo.Create(ctx, user); err != nil {
+			return "", fmt.Errorf("dummy login: %w", err)
 		}
 	}
 
