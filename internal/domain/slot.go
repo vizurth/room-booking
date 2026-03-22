@@ -7,9 +7,10 @@ import (
 )
 
 var (
-	ErrSlotNotFound = errors.New("slot not found")
-	ErrSlotOccupied = errors.New("slot is already occupied")
-	ErrSlotInPast   = errors.New("cannot book a slot in the past")
+	ErrSlotNotFound   = errors.New("slot not found")
+	ErrSlotOccupied   = errors.New("slot is already occupied")
+	ErrSlotInPast     = errors.New("cannot book a slot in the past")
+	ErrSlotIdRequired = errors.New("slot ID is required")
 )
 
 type Slot struct {

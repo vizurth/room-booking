@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -27,7 +26,7 @@ func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.Slo
 
 func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId string, createConferenceLink bool) (*domain.Booking, error) {
 	if slotId == "" {
-		return nil, errors.New("slot_id is required")
+		return nil, domain.ErrSlotIdRequired
 	}
 
 	var createdBooking *domain.Booking
@@ -35,7 +34,7 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 	err := uc.trmManager.Do(ctx, func(ctx context.Context) error {
 		slot, err := uc.slotRepo.GetById(ctx, slotId)
 		if err != nil {
-			return err
+			return fmt.Errorf("create booking: %w", err)
 		}
 
 		if !slot.IsAvailable {
@@ -47,8 +46,8 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 		}
 
 		slot.IsAvailable = false
-		if err := uc.slotRepo.Update(ctx, slot); err != nil {
-			return err
+		if err = uc.slotRepo.Update(ctx, slot); err != nil {
+			return fmt.Errorf("create booking: %w", err)
 		}
 
 		var conferenceLink string
@@ -69,8 +68,8 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 			ConferenceLink: conferenceLink,
 		}
 
-		if err := uc.bookingRepo.Create(ctx, booking); err != nil {
-			return err
+		if err = uc.bookingRepo.Create(ctx, booking); err != nil {
+			return fmt.Errorf("create booking: %w", err)
 		}
 
 		createdBooking = booking
@@ -86,17 +85,17 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 
 func (uc *bookingUseCase) CancelBooking(ctx context.Context, userID, bookingID string) error {
 	if bookingID == "" {
-		return errors.New("booking id is required")
+		return domain.ErrBookingIdRequired
 	}
 
 	err := uc.trmManager.Do(ctx, func(txCtx context.Context) error {
 		booking, err := uc.bookingRepo.GetByID(txCtx, bookingID)
 		if err != nil {
-			return err
+			return fmt.Errorf("cancel booking: %w", err)
 		}
 
 		if booking.UserId != userID {
-			return errors.New("forbidden: you can only cancel your own bookings")
+			return domain.ErrForbidden
 		}
 
 		if booking.Status == "cancelled" {
@@ -105,30 +104,34 @@ func (uc *bookingUseCase) CancelBooking(ctx context.Context, userID, bookingID s
 
 		booking.Status = "cancelled"
 		if err = uc.bookingRepo.Update(txCtx, booking); err != nil {
-			return err
+			return fmt.Errorf("cancel booking: %w", err)
 		}
 
 		slot, err := uc.slotRepo.GetById(txCtx, booking.SlotId)
 		if err != nil {
-			return err
+			return fmt.Errorf("cancel booking: %w", err)
 		}
 
 		slot.IsAvailable = true
-		if err := uc.slotRepo.Update(txCtx, slot); err != nil {
-			return err
+		if err = uc.slotRepo.Update(txCtx, slot); err != nil {
+			return fmt.Errorf("cancel booking: %w", err)
 		}
 
 		return nil
 	})
 
-	return err
+	if err != nil {
+		return fmt.Errorf("cancel booking: %w", err)
+	}
+
+	return nil
 }
 
 func (uc *bookingUseCase) GetMyBookings(ctx context.Context, userID string) ([]*domain.Booking, error) {
 	now := time.Now().UTC()
 	bookings, err := uc.bookingRepo.GetFutureByUserID(ctx, userID, now)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("get future bookings: %w", err)
 	}
 
 	if bookings == nil {
@@ -148,7 +151,7 @@ func (uc *bookingUseCase) GetAllBookings(ctx context.Context, limit, offset int)
 
 	bookings, err := uc.bookingRepo.GetAll(ctx, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("get all bookings: %w", err)
 	}
 
 	if bookings == nil {

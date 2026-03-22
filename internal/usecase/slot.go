@@ -24,7 +24,7 @@ func NewSlotUseCase(slotRepo domain.SlotRepository, scheduleRepo domain.Schedule
 
 func (uc *slotUseCase) GetAvailableSlots(ctx context.Context, roomId string, date time.Time) ([]*domain.Slot, error) {
 	if roomId == "" {
-		return nil, errors.New("roomId is required")
+		return nil, domain.ErrRoomIdRequired
 	}
 
 	slots, err := uc.slotRepo.GetAvailableByRoomAndTime(ctx, roomId, date)
@@ -50,7 +50,7 @@ func (uc *slotUseCase) GetAvailableSlots(ctx context.Context, roomId string, dat
 
 func (uc *slotUseCase) CancelSlot(ctx context.Context, roomId string, slotId string) error {
 	if roomId == "" || slotId == "" {
-		return errors.New("roomId and slotId are required")
+		return domain.ErrRoomIdAndSlotIdRequired
 	}
 
 	slot, err := uc.slotRepo.GetById(ctx, slotId)
@@ -62,7 +62,7 @@ func (uc *slotUseCase) CancelSlot(ctx context.Context, roomId string, slotId str
 	}
 
 	if slot.RoomId != roomId {
-		return errors.New("slot does not belong to the specified room")
+		return domain.ErrSlotNotInRoom
 	}
 
 	slot.IsAvailable = false

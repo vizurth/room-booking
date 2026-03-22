@@ -10,6 +10,7 @@ var (
 	ErrBookingNotFound   = errors.New("booking not found")
 	ErrForbidden         = errors.New("forbidden: you can only manage your own bookings")
 	ErrSlotAlreadyBooked = errors.New("slot is already booked")
+	ErrBookingIdRequired = errors.New("booking ID is required")
 )
 
 type BookingStatus string

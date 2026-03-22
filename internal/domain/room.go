@@ -7,10 +7,13 @@ import (
 )
 
 var (
-	ErrRoomNotFound      = errors.New("room not found")
-	ErrRoomAlreadyExists = errors.New("room with this name already exists")
-	ErrInvalidRoomName   = errors.New("invalid room name")
-	ErrInvalidCapacity   = errors.New("invalid room capacity")
+	ErrRoomNotFound            = errors.New("room not found")
+	ErrRoomAlreadyExists       = errors.New("room with this name already exists")
+	ErrInvalidRoomName         = errors.New("invalid room name")
+	ErrInvalidCapacity         = errors.New("invalid room capacity")
+	ErrRoomIdRequired          = errors.New("room ID is required")
+	ErrRoomIdAndSlotIdRequired = errors.New("room ID and slot ID are required")
+	ErrSlotNotInRoom           = errors.New("slot does not belong to the specified room")
 )
 
 type Room struct {
