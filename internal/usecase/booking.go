@@ -24,7 +24,15 @@ func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.Slo
 	}
 }
 
-func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId string, createConferenceLink bool) (*domain.Booking, error) {
+func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId string) (*domain.Booking, error) {
+	return uc.createBookingInternal(ctx, userId, slotId, false)
+}
+
+func (uc *bookingUseCase) CreateBookingWithConference(ctx context.Context, userId, slotId string) (*domain.Booking, error) {
+	return uc.createBookingInternal(ctx, userId, slotId, true)
+}
+
+func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slotId string, withConferenceLink bool) (*domain.Booking, error) {
 	if slotId == "" {
 		return nil, domain.ErrSlotIdRequired
 	}
@@ -51,10 +59,9 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 		}
 
 		var conferenceLink string
-		var bookingId string
-		bookingId = uuid.New().String()
-		// TODO: сделать обращение к другому сервису для создания конференции и получения ссылки
-		if createConferenceLink {
+		bookingId := uuid.New().String()
+		// TODO: call external service to create conference and get link
+		if withConferenceLink {
 			conferenceLink = "https://example.com/conference/" + bookingId
 		} else {
 			conferenceLink = ""
@@ -66,6 +73,7 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 			UserId:         userId,
 			Status:         domain.BookingStatusActive,
 			ConferenceLink: conferenceLink,
+			CreatedAt:      time.Now().UTC(),
 		}
 
 		if err = uc.bookingRepo.Create(ctx, booking); err != nil {
@@ -73,6 +81,7 @@ func (uc *bookingUseCase) CreateBooking(ctx context.Context, userId, slotId stri
 		}
 
 		createdBooking = booking
+
 		return nil
 	})
 
@@ -159,4 +168,13 @@ func (uc *bookingUseCase) GetAllBookings(ctx context.Context, limit, offset int)
 	}
 
 	return bookings, nil
+}
+
+func (uc *bookingUseCase) GetTotalCount(ctx context.Context) (int, error) {
+	count, err := uc.bookingRepo.GetTotalCount(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("get total count: %w", err)
+	}
+
+	return count, nil
 }

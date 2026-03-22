@@ -34,11 +34,12 @@ func (b *Booking) Cancel() bool {
 		return false
 	}
 	b.Status = BookingStatusCanceled
+
 	return true
 }
 
-func (n *Booking) IsOwnedBy(userId string) bool {
-	return n.UserId == userId
+func (b *Booking) IsOwnedBy(userId string) bool {
+	return b.UserId == userId
 }
 
 type BookingRepository interface {
@@ -47,11 +48,14 @@ type BookingRepository interface {
 	Update(ctx context.Context, booking *Booking) error
 	GetFutureByUserID(ctx context.Context, userID string, now time.Time) ([]*Booking, error)
 	GetAll(ctx context.Context, limit, offset int) ([]*Booking, error)
+	GetTotalCount(ctx context.Context) (int, error)
 }
 
 type BookingUseCase interface {
-	CreateBooking(ctx context.Context, userId, slotId string, createConferenceLink bool) (*Booking, error)
+	CreateBookingWithConference(ctx context.Context, userId, slotId string) (*Booking, error)
+	CreateBooking(ctx context.Context, userId, slotId string) (*Booking, error)
 	CancelBooking(ctx context.Context, userId, bookingId string) error
 	GetMyBookings(ctx context.Context, userId string) ([]*Booking, error)
 	GetAllBookings(ctx context.Context, limit, offset int) ([]*Booking, error)
+	GetTotalCount(ctx context.Context) (int, error)
 }

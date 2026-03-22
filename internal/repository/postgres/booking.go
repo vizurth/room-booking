@@ -5,12 +5,11 @@ import (
 	"errors"
 	"time"
 
+	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-
-	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
 )
 
 type bookingRepository struct {
@@ -52,6 +51,7 @@ func (b *bookingRepository) Create(ctx context.Context, booking *domain.Booking)
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return domain.ErrSlotAlreadyBooked
 		}
+
 		return err
 	}
 
@@ -83,6 +83,7 @@ func (b *bookingRepository) GetByID(ctx context.Context, id string) (*domain.Boo
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrBookingNotFound
 		}
+
 		return nil, err
 	}
 
@@ -156,7 +157,7 @@ func (b *bookingRepository) GetFutureByUserID(ctx context.Context, userID string
 		bookings = append(bookings, &booking)
 	}
 
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -204,9 +205,23 @@ func (b *bookingRepository) GetAll(ctx context.Context, limit, offset int) ([]*d
 		bookings = append(bookings, &booking)
 	}
 
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
 	return bookings, nil
+}
+
+func (b *bookingRepository) GetTotalCount(ctx context.Context) (int, error) {
+	conn := b.getter.DefaultTrOrDB(ctx, b.pool)
+
+	query := `SELECT COUNT(*) FROM bookings`
+
+	var count int
+	err := conn.QueryRow(ctx, query).Scan(&count)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
 }
