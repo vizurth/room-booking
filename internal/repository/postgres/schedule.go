@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
+	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-
-	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
 )
 
 type scheduleRepository struct {
@@ -27,27 +27,17 @@ func (s *scheduleRepository) Create(ctx context.Context, schedule *domain.Schedu
 	conn := s.getter.DefaultTrOrDB(ctx, s.pool)
 	query := `
 		INSERT INTO schedules (id, room_id, days_of_week, start_time, end_time) VALUES ($1, $2, $3, $4, $5)
+		
 	`
 
-	err := conn.QueryRow(ctx, query,
-		schedule.Id,
-		schedule.RoomId,
-		schedule.DaysOfWeek,
-		schedule.StartTime,
-		schedule.EndTime,
-	).Scan(
-		&schedule.Id,
-		&schedule.RoomId,
-		&schedule.DaysOfWeek,
-		&schedule.StartTime,
-		&schedule.EndTime,
-	)
+	_, err := conn.Exec(ctx, query, schedule.Id, schedule.RoomId, schedule.DaysOfWeek, schedule.StartTime, schedule.EndTime)
 
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			return nil, domain.ErrScheduleAlreadyExists
 		}
+
 		return nil, err
 	}
 
@@ -55,7 +45,22 @@ func (s *scheduleRepository) Create(ctx context.Context, schedule *domain.Schedu
 }
 
 func (s *scheduleRepository) GetByRoomId(ctx context.Context, roomId string) (*domain.Schedule, error) {
-	panic("implement me")
+	conn := s.getter.DefaultTrOrDB(ctx, s.pool)
+
+	query := `SELECT id, room_id, days_of_week, start_time, end_time FROM schedules WHERE room_id = $1`
+
+	row := conn.QueryRow(ctx, query, roomId)
+
+	var schedule domain.Schedule
+	if err := row.Scan(&schedule.Id, &schedule.RoomId, &schedule.DaysOfWeek, &schedule.StartTime, &schedule.EndTime); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, domain.ErrScheduleNotFound
+		}
+
+		return nil, err
+	}
+
+	return &schedule, nil
 }
 
 func (s *scheduleRepository) GetAll(ctx context.Context) ([]*domain.Schedule, error) {
@@ -72,7 +77,7 @@ func (s *scheduleRepository) GetAll(ctx context.Context) ([]*domain.Schedule, er
 	var schedules []*domain.Schedule
 	for rows.Next() {
 		var schedule domain.Schedule
-		if err = rows.Scan(&schedule.Id, &schedule.RoomId, &schedule.DaysOfWeek, &schedule.StartTime, &schedule.EndTime); err != nil {
+		if err := rows.Scan(&schedule.Id, &schedule.RoomId, &schedule.DaysOfWeek, &schedule.StartTime, &schedule.EndTime); err != nil {
 			return nil, err
 		}
 		schedules = append(schedules, &schedule)

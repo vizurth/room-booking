@@ -19,13 +19,27 @@ func NewScheduleUseCase(scheduleRepo domain.ScheduleRepository) domain.ScheduleU
 	}
 }
 
-func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, daysOfWeek []time.Weekday, startTime, endTime time.Time) (*domain.Schedule, error) {
+func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, daysOfWeek []time.Weekday, startTime, endTime string) (*domain.Schedule, error) {
+	startTimeParsed, err := time.Parse("15:04", startTime)
+	if err != nil {
+		return nil, fmt.Errorf("parse start time: %w", err)
+	}
+
+	endTimeParsed, err := time.Parse("15:04", endTime)
+	if err != nil {
+		return nil, fmt.Errorf("parse end time: %w", err)
+	}
+
+	if !startTimeParsed.Before(endTimeParsed) {
+		return nil, domain.ErrStartTimeBeforeEndTime
+	}
+
 	schedule := &domain.Schedule{
 		Id:         uuid.New().String(),
 		RoomId:     roomId,
 		DaysOfWeek: daysOfWeek,
-		StartTime:  startTime,
-		EndTime:    endTime,
+		StartTime:  startTimeParsed,
+		EndTime:    endTimeParsed,
 	}
 
 	if err := schedule.Validate(); err != nil {

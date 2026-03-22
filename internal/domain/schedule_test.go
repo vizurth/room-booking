@@ -9,6 +9,7 @@ import (
 )
 
 func TestSchedule_Validate(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		schedule domain.Schedule
@@ -20,8 +21,8 @@ func TestSchedule_Validate(t *testing.T) {
 				Id:         "1",
 				RoomId:     "room1",
 				DaysOfWeek: []time.Weekday{time.Monday, time.Wednesday},
-				StartTime:  time.Date(0, 1, 1, 9, 0, 0, 0, time.UTC),
-				EndTime:    time.Date(0, 1, 1, 10, 0, 0, 0, time.UTC),
+				StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
+				EndTime:    time.Date(0, time.January, 1, 10, 0, 0, 0, time.UTC),
 			},
 			wantErr: nil,
 		},
@@ -31,8 +32,8 @@ func TestSchedule_Validate(t *testing.T) {
 				Id:         "2",
 				RoomId:     "room1",
 				DaysOfWeek: []time.Weekday{time.Tuesday},
-				StartTime:  time.Date(0, 1, 1, 10, 0, 0, 0, time.UTC),
-				EndTime:    time.Date(0, 1, 1, 9, 0, 0, 0, time.UTC),
+				StartTime:  time.Date(0, time.January, 1, 10, 0, 0, 0, time.UTC),
+				EndTime:    time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
 			},
 			wantErr: domain.ErrInvalidTimeRange,
 		},
@@ -42,8 +43,8 @@ func TestSchedule_Validate(t *testing.T) {
 				Id:         "3",
 				RoomId:     "room1",
 				DaysOfWeek: []time.Weekday{time.Wednesday},
-				StartTime:  time.Date(0, 1, 1, 9, 0, 0, 0, time.UTC),
-				EndTime:    time.Date(0, 1, 1, 9, 15, 0, 0, time.UTC),
+				StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
+				EndTime:    time.Date(0, time.January, 1, 9, 15, 0, 0, time.UTC),
 			},
 			wantErr: domain.ErrDurationTooShort,
 		},
@@ -53,8 +54,8 @@ func TestSchedule_Validate(t *testing.T) {
 				Id:         "4",
 				RoomId:     "room1",
 				DaysOfWeek: []time.Weekday{},
-				StartTime:  time.Date(0, 1, 1, 9, 0, 0, 0, time.UTC),
-				EndTime:    time.Date(0, 1, 1, 10, 0, 0, 0, time.UTC),
+				StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
+				EndTime:    time.Date(0, time.January, 1, 10, 0, 0, 0, time.UTC),
 			},
 			wantErr: domain.ErrNoDaysSpecified,
 		},
@@ -64,8 +65,8 @@ func TestSchedule_Validate(t *testing.T) {
 				Id:         "5",
 				RoomId:     "room1",
 				DaysOfWeek: []time.Weekday{7}, // Invalid day
-				StartTime:  time.Date(0, 1, 1, 9, 0, 0, 0, time.UTC),
-				EndTime:    time.Date(0, 1, 1, 10, 0, 0, 0, time.UTC),
+				StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
+				EndTime:    time.Date(0, time.January, 1, 10, 0, 0, 0, time.UTC),
 			},
 			wantErr: domain.ErrInvalidDayOfWeek,
 		},
@@ -73,6 +74,7 @@ func TestSchedule_Validate(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := tt.schedule.Validate()
 			assert.Equal(t, tt.wantErr, err)
 		})
