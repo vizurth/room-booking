@@ -1,5 +1,5 @@
-COMPOSE_PROJECT=build/docker/docker-compose.yaml
-COMPOSE_DIR=build/docker
+COMPOSE_PROJECT=docker-compose.yaml
+COMPOSE_DIR= .
 build_and:
 	cd $(COMPOSE_DIR) && docker-compose -f docker-compose.yaml build
 
@@ -23,8 +23,8 @@ get-deps:
 install-golangci-lint:
 	GOBIN=$(LOCAL_BIN) go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 
-lint: install-golangci-lint
-	$(LOCAL_BIN)/golangci-lint run ./... --config .golangci.yml
+lint:
+	golangci-lint run ./...
 
 lint-fix: install-golangci-lint
 	$(LOCAL_BIN)/golangci-lint run ./... --config .golangci.yml --fix
