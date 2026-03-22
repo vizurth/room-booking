@@ -6,65 +6,71 @@ import (
 	"go.uber.org/zap"
 )
 
-type key string
+type loggerKey struct{}
 
-const (
-	KeyForLogger    key = "logger"
-	KeyForRequestID key = "requestID"
-)
+type requestIDKey struct{}
 
 type Logger struct {
-	l *zap.Logger
+	z *zap.Logger
 }
 
-func New(ctx context.Context) (context.Context, *Logger, error) {
-	l, err := zap.NewProduction()
+func New() (*Logger, error) {
+	z, err := zap.NewProduction()
 	if err != nil {
-		return ctx, nil, err
+		return nil, err
 	}
-	wrapped := &Logger{l: l}
-	ctx = context.WithValue(ctx, KeyForLogger, wrapped)
-	return ctx, wrapped, nil
+
+	return &Logger{z: z}, nil
 }
 
-func GetLoggerFromCtx(ctx context.Context) *Logger {
-	if l, ok := ctx.Value(KeyForLogger).(*Logger); ok {
+func With(ctx context.Context, l *Logger) context.Context {
+	return context.WithValue(ctx, loggerKey{}, l)
+}
+
+func From(ctx context.Context) *Logger {
+	if l, ok := ctx.Value(loggerKey{}).(*Logger); ok {
 		return l
 	}
-	l, _ := zap.NewProduction()
-	return &Logger{l: l}
+
+	return nopLogger()
+}
+
+func WithRequestID(ctx context.Context, id string) context.Context {
+	return context.WithValue(ctx, requestIDKey{}, id)
 }
 
 func (l *Logger) Debug(ctx context.Context, msg string, fields ...zap.Field) {
-	if ctx.Value(KeyForRequestID) != nil {
-		fields = append(fields, zap.String(string(KeyForRequestID), ctx.Value(KeyForRequestID).(string)))
-	}
-	l.l.Debug(msg, fields...)
+	l.z.Debug(msg, l.appendCtx(ctx, fields)...)
 }
 
 func (l *Logger) Info(ctx context.Context, msg string, fields ...zap.Field) {
-	if ctx.Value(KeyForRequestID) != nil {
-		fields = append(fields, zap.String(string(KeyForRequestID), ctx.Value(KeyForRequestID).(string)))
-	}
-	l.l.Info(msg, fields...)
+	l.z.Info(msg, l.appendCtx(ctx, fields)...)
 }
 
 func (l *Logger) Warn(ctx context.Context, msg string, fields ...zap.Field) {
-	if ctx.Value(KeyForRequestID) != nil {
-		fields = append(fields, zap.String(string(KeyForRequestID), ctx.Value(KeyForRequestID).(string)))
-	}
-	l.l.Warn(msg, fields...)
+	l.z.Warn(msg, l.appendCtx(ctx, fields)...)
 }
 
 func (l *Logger) Error(ctx context.Context, msg string, fields ...zap.Field) {
-	if ctx.Value(KeyForRequestID) != nil {
-		fields = append(fields, zap.String(string(KeyForRequestID), ctx.Value(KeyForRequestID).(string)))
-	}
-	l.l.Error(msg, fields...)
+	l.z.Error(msg, l.appendCtx(ctx, fields)...)
 }
+
 func (l *Logger) Fatal(ctx context.Context, msg string, fields ...zap.Field) {
-	if ctx.Value(KeyForRequestID) != nil {
-		fields = append(fields, zap.String(string(KeyForRequestID), ctx.Value(KeyForRequestID).(string)))
+	l.z.Fatal(msg, l.appendCtx(ctx, fields)...)
+}
+
+func (l *Logger) Sync() error {
+	return l.z.Sync()
+}
+
+func (l *Logger) appendCtx(ctx context.Context, fields []zap.Field) []zap.Field {
+	if id, ok := ctx.Value(requestIDKey{}).(string); ok && id != "" {
+		return append(fields, zap.String("requestID", id))
 	}
-	l.l.Fatal(msg, fields...)
+
+	return fields
+}
+
+func nopLogger() *Logger {
+	return &Logger{z: zap.NewNop()}
 }
