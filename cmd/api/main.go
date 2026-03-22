@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"os"
 
 	"github.com/vizurth/test-backend-1-vizurth/internal/app"
@@ -11,21 +12,36 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
-	cfg, err := config.New()
-
+	log, err := logger.New()
 	if err != nil {
-		logger.GetLoggerFromCtx(ctx).Fatal(ctx, "failed to load config", zap.Error(err))
-	}
-
-	application, err := app.New(ctx, cfg)
-	if err != nil {
-		logger.GetLoggerFromCtx(ctx).Fatal(ctx, "failed to initialize application", zap.Error(err))
+		fmt.Fprintf(os.Stderr, "logger: %v\n", err)
 		os.Exit(1)
 	}
+	defer func() {
+		if err := log.Sync(); err != nil {
+			fmt.Fprintf(os.Stderr, "logger sync: %v\n", err)
+		}
+	}()
 
-	err = application.Run(ctx)
+	ctx := logger.With(context.Background(), log)
+
+	cfg, err := config.New()
 	if err != nil {
-		logger.GetLoggerFromCtx(ctx).Fatal(ctx, "failed with app", zap.Error(err))
+		log.Error(ctx, "failed to load config", zap.Error(err))
+
+		return
+	}
+
+	application, err := app.New(ctx, cfg, log)
+	if err != nil {
+		log.Error(ctx, "failed to initialize application", zap.Error(err))
+
+		return
+	}
+
+	if err = application.Run(ctx); err != nil {
+		log.Error(ctx, "application run failed", zap.Error(err))
+
+		return
 	}
 }
