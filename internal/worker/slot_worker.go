@@ -24,7 +24,7 @@ func NewSlotWorker(generator domain.SlotGenerator, interval time.Duration, daysA
 }
 
 func (w *SlotWorker) Start(ctx context.Context) {
-	log := logger.GetLoggerFromCtx(ctx)
+	log := logger.From(ctx)
 	log.Info(ctx, "Starting slot generation worker...")
 
 	w.generateSlots(ctx)
@@ -38,13 +38,14 @@ func (w *SlotWorker) Start(ctx context.Context) {
 			w.generateSlots(ctx)
 		case <-ctx.Done():
 			log.Info(ctx, "Stopping slot generation worker...")
+
 			return
 		}
 	}
 }
 
 func (w *SlotWorker) generateSlots(ctx context.Context) {
-	log := logger.GetLoggerFromCtx(ctx)
+	log := logger.From(ctx)
 	log.Info(ctx, "Generating slots...")
 
 	if err := w.generator.GenerateSlots(ctx, w.daysAhead); err != nil {

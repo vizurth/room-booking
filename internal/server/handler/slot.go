@@ -32,13 +32,14 @@ func (h *SlotHandler) RegisterRoutes(r gin.IRouter) {
 }
 
 func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
-	log := logger.GetLoggerFromCtx(c)
+	log := logger.From(c)
 
 	roomId := c.Param("room_id")
 	dateStr := c.Query("date")
 	if dateStr == "" {
 		log.Error(c, "date query parameter is required")
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
@@ -46,19 +47,21 @@ func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 	if err != nil {
 		log.Error(c, "invalid date format:", zap.Error(err))
 		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+
 		return
 	}
 
 	slots, err := h.uc.GetAvailableSlots(c.Request.Context(), roomId, date)
 	if err != nil {
 		switch {
-		case errors.As(err, &domain.ErrSlotNotFound):
+		case errors.Is(err, domain.ErrSlotNotFound):
 			log.Error(c, "slot not found", zap.Error(err))
 			c.JSON(http.StatusNotFound, errorResp("INVALID_REQUEST", "invalid request"))
 		default:
 			log.Error(c, "failed to get available slots", zap.Error(err))
 			c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
+
 		return
 	}
 	var slotsInfo []models.SlotInfo
@@ -66,16 +69,16 @@ func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 		slotsInfo = append(slotsInfo, models.SlotInfo{
 			Id:        slot.Id,
 			RoomId:    slot.RoomId,
-			StartTime: slot.StartTime.Format("2006-01-02T15:04:05Z07:00"),
-			EndTime:   slot.EndTime.Format("2006-01-02T15:04:05Z07:00"),
+			StartTime: slot.StartTime.Format(time.RFC3339),
+			EndTime:   slot.EndTime.Format(time.RFC3339),
 		})
 	}
 
 	c.JSON(http.StatusOK, gin.H{"slots": slotsInfo})
-
 }
 
 func parseDate(dateStr string) (time.Time, error) {
-	layout := "2006-01-02"
+	layout := time.DateOnly
+
 	return time.Parse(layout, dateStr)
 }

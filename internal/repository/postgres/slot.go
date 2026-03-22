@@ -39,8 +39,11 @@ func (s *slotRepository) CreateBulk(ctx context.Context, slots []*domain.Slot) e
 	}
 
 	br := conn.SendBatch(ctx, batch)
-	defer br.Close()
-
+	defer func() {
+		if err := br.Close(); err != nil {
+			panic(err)
+		}
+	}()
 	for range slots {
 		if _, err := br.Exec(); err != nil {
 			return err
@@ -75,12 +78,12 @@ func (s *slotRepository) GetAvailableByRoomAndTime(ctx context.Context, roomId s
 	var slots []*domain.Slot
 	for rows.Next() {
 		var slot domain.Slot
-		if err = rows.Scan(&slot.Id, &slot.RoomId, &slot.StartTime, &slot.EndTime, &slot.IsAvailable); err != nil {
+		if err := rows.Scan(&slot.Id, &slot.RoomId, &slot.StartTime, &slot.EndTime, &slot.IsAvailable); err != nil {
 			return nil, err
 		}
 		slots = append(slots, &slot)
 	}
-	if err = rows.Err(); err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 
@@ -103,6 +106,7 @@ func (s *slotRepository) GetById(ctx context.Context, slotId string) (*domain.Sl
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrSlotNotFound
 		}
+
 		return nil, err
 	}
 
@@ -121,5 +125,6 @@ func (s *slotRepository) Update(ctx context.Context, slot *domain.Slot) error {
 	if err != nil {
 		return err
 	}
+
 	return nil
 }

@@ -9,6 +9,7 @@ import (
 )
 
 func TestSlot_IsPast(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name     string
 		slot     *domain.Slot
@@ -32,6 +33,7 @@ func TestSlot_IsPast(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			result := tt.slot.IsPast(time.Now())
 			if result != tt.expected {
 				t.Errorf("Expected IsPast to return %v, got %v", tt.expected, result)
@@ -41,6 +43,7 @@ func TestSlot_IsPast(t *testing.T) {
 }
 
 func TestSlot_Book(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string
 		slot    *domain.Slot
@@ -64,6 +67,7 @@ func TestSlot_Book(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			err := tt.slot.Book()
 			assert.Equal(t, tt.wantErr, err)
 		})
@@ -71,6 +75,7 @@ func TestSlot_Book(t *testing.T) {
 }
 
 func TestSlot_Cancel(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name string
 		slot *domain.Slot
@@ -91,6 +96,7 @@ func TestSlot_Cancel(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			tt.slot.Cancel()
 			assert.True(t, tt.slot.IsAvailable, "Expected slot to be available after cancellation")
 		})
