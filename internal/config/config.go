@@ -21,13 +21,13 @@ type Config struct {
 }
 
 type HTTPConfig struct {
-	Host    string `yaml:"host"`
-	Port    string `yaml:"port"`
+	Host    string `yaml:"host" env:"HTTP_HOST"`
+	Port    string `yaml:"port" env:"HTTP_PORT"`
 	Timeout struct {
-		Server time.Duration `yaml:"server"`
-		Write  time.Duration `yaml:"write"`
-		Read   time.Duration `yaml:"read"`
-		Idle   time.Duration `yaml:"idle"`
+		Server time.Duration `yaml:"server" env:"HTTP_TIMEOUT_SERVER"`
+		Write  time.Duration `yaml:"write" env:"HTTP_TIMEOUT_WRITE"`
+		Read   time.Duration `yaml:"read" env:"HTTP_TIMEOUT_READ"`
+		Idle   time.Duration `yaml:"idle" env:"HTTP_TIMEOUT_IDLE"`
 	} `yaml:"timeout"`
 }
 
@@ -35,7 +35,6 @@ func New() (*Config, error) {
 	var cfg Config
 
 	configPath := os.Getenv("CONFIG_PATH")
-
 	if configPath == "" {
 		candidates := []string{
 			"./config/config.yaml",
@@ -46,18 +45,27 @@ func New() (*Config, error) {
 		for _, path := range candidates {
 			if _, err := os.Stat(path); err == nil {
 				configPath = path
-
 				break
 			}
 		}
 	}
 
-	if configPath == "" {
-		return nil, ErrConfigNotFound
+	yamlFound := false
+	if configPath != "" {
+		if err := cleanenv.ReadConfig(configPath, &cfg); err != nil {
+			return nil, fmt.Errorf("error reading config %q: %w", configPath, err)
+		}
+		yamlFound = true
 	}
 
-	if err := cleanenv.ReadConfig(configPath, &cfg); err != nil {
-		return nil, fmt.Errorf("error reading config %q: %w", configPath, err)
+	if err := cleanenv.ReadEnv(&cfg); err != nil {
+		return nil, fmt.Errorf("error reading config from env: %w", err)
+	}
+
+	if !yamlFound {
+		if cfg.Server.Host == "" && cfg.Server.Port == "" && cfg.Postgres.Host == "" {
+			return nil, fmt.Errorf("config not found in file or env: set CONFIG_PATH, create config.yaml or set all required env vars")
+		}
 	}
 
 	return &cfg, nil
