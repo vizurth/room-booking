@@ -1,8 +1,6 @@
 package models
 
-import "time"
-
-// Auth
+// Auth.
 type RegisterRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
@@ -33,7 +31,7 @@ type DummyLoginResponse struct {
 	Token string `json:"token"`
 }
 
-// Rooms
+// Rooms.
 type CreateRoomRequest struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
@@ -48,12 +46,12 @@ type CreateRoomResponse struct {
 	CreatedAt   string `json:"createdAt"`
 }
 
-// Schedule
+// Schedule.
 type CreateScheduleRequest struct {
 	// Тут было сказано добавлять еще id самого расписания, но я его буду генерировать в usecase
-	DaysOfWeek []int     `json:"daysOfWeek"`
-	StartTime  time.Time `json:"startTime"`
-	EndTime    time.Time `json:"endTime"`
+	DaysOfWeek []int  `json:"daysOfWeek"`
+	StartTime  string `json:"startTime"`
+	EndTime    string `json:"endTime"`
 }
 type CreateScheduleResponse struct {
 	Id         string `json:"id"`
@@ -63,7 +61,7 @@ type CreateScheduleResponse struct {
 	EndTime    string `json:"endTime"`
 }
 
-// Slots
+// Slots.
 type SlotInfo struct {
 	Id        string `json:"id"`
 	RoomId    string `json:"roomId"`
@@ -71,7 +69,7 @@ type SlotInfo struct {
 	EndTime   string `json:"endTime"`
 }
 
-// Bookings
+// Bookings.
 type CreateBookingRequest struct {
 	SlotId               string `json:"slotId"`
 	CreateConferenceLink bool   `json:"createConferenceLink"`
