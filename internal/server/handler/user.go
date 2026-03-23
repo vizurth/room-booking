@@ -59,6 +59,8 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
+	log.Info(c, "registering user:", zap.String("email", req.Email), zap.String("role", req.Role))
+
 	user, err := h.uc.Register(c.Request.Context(), req.Email, req.Password, req.Role)
 	if err != nil {
 		switch {
@@ -115,6 +117,9 @@ func (h *UserHandler) Login(c *gin.Context) {
 
 		return
 	}
+
+	log.Info(c, "logging in:", zap.String("email", req.Email), zap.String("password", req.Password))
+
 	token, err := h.uc.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		switch {
@@ -165,6 +170,8 @@ func (h *UserHandler) DummyLogin(c *gin.Context) {
 
 		return
 	}
+
+	log.Info(c, "dummy logging in:", zap.String("role", req.Role))
 
 	token, err := h.uc.DummyLogin(c.Request.Context(), req.Role)
 	if err != nil {

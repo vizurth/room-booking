@@ -73,7 +73,9 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 		return
 	}
 
-	booking, err := h.uc.CreateBookingWithConference(c.Request.Context(), userId, req.SlotId) // TODO: пока сделаем без ссылки на конференцию
+	log.Info(c, "creating booking", zap.String("userId", userId), zap.String("slotId", req.SlotId))
+
+	booking, err := h.uc.CreateBookingWithConference(c.Request.Context(), userId, req.SlotId)
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrBookingNotFound):
@@ -137,6 +139,8 @@ func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 
 	offset := (page - 1) * pageSize
 
+	log.Info(c, "listing user bookings with pagination", zap.Int("page", page), zap.Int("pageSize", pageSize))
+
 	bookings, err := h.uc.GetAllBookings(c.Request.Context(), pageSize, offset)
 	if err != nil {
 		log.Error(c, "failed to get bookings:", zap.Error(err))
@@ -194,6 +198,8 @@ func (h *BookingHandler) ListMyBookings(c *gin.Context) {
 
 	userId := c.GetString("userId") // в api.yaml написано user_id я решил юзать userId, так как в коде уже используется такое имя для хранения id пользователя из токена
 
+	log.Info(c, "listing my bookings", zap.String("userId", userId))
+
 	bookings, err := h.uc.GetMyBookings(c.Request.Context(), userId)
 	if err != nil {
 		log.Error(c, "failed to get user bookings:", zap.String("userId", userId), zap.Error(err))
@@ -248,6 +254,8 @@ func (h *BookingHandler) CancelBooking(c *gin.Context) {
 
 		return
 	}
+
+	log.Info(c, "cancelling booking:", zap.String("bookingId", bookingId), zap.String("userId", userId))
 
 	err := h.uc.CancelBooking(c.Request.Context(), userId, bookingId)
 	if err != nil {

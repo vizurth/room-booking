@@ -68,6 +68,8 @@ func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 		return
 	}
 
+	log.Info(c, "getting available slots", zap.String("roomId", roomId), zap.String("date", dateStr))
+
 	slots, err := h.uc.GetAvailableSlots(c.Request.Context(), roomId, date)
 	if err != nil {
 		switch {

@@ -46,6 +46,8 @@ func (h *RoomHandler) RegisterRoutes(r gin.IRouter) {
 func (h *RoomHandler) ListRooms(c *gin.Context) {
 	log := logger.From(c)
 
+	log.Info(c, "listing rooms", zap.String("role", c.Param("role")))
+
 	rooms, err := h.uc.GetAllRooms(c)
 	if err != nil {
 		log.Error(c, "failed to get rooms:", zap.Error(err))
@@ -103,6 +105,8 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 
 		return
 	}
+
+	log.Info(c, "creating room:", zap.String("name", req.Name), zap.Int("capacity", req.Capacity))
 
 	room, err := h.uc.CreateRoom(c.Request.Context(), req.Name, req.Description, req.Capacity)
 	if err != nil {

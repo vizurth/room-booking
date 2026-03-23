@@ -84,7 +84,9 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 	for _, day := range req.DaysOfWeek {
 		days = append(days, time.Weekday(day-1))
 	}
-	// TODO: Поменять time.Time на string
+
+	log.Info(c, "creating schedule for room:", zap.String("roomId", roomID), zap.Any("daysOfWeek", days), zap.String("startTime", req.StartTime), zap.String("endTime", req.EndTime))
+
 	schedule, err := h.scheduleUc.CreateSchedule(c.Request.Context(), roomID, days, req.StartTime, req.EndTime)
 	if err != nil {
 		switch {
