@@ -21,7 +21,6 @@ import (
 	"os"
 
 	_ "github.com/vizurth/test-backend-1-vizurth/docs" // swagger docs — генерируется командой swag init
-
 	"github.com/vizurth/test-backend-1-vizurth/internal/app"
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"

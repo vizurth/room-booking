@@ -152,7 +152,6 @@ func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slo
 
 		var conferenceLink string
 		bookingId := uuid.New().String()
-		// TODO: call external service to create conference and get link
 		if withConferenceLink {
 			link, err := uc.conferenceService.CreateConference(ctx, bookingId)
 			if err != nil {

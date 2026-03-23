@@ -277,6 +277,5 @@ func (h *BookingHandler) CancelBooking(c *gin.Context) {
 	messageResp := models.SuccessMessageResponse{
 		Message: "booking cancelled successfully",
 	}
-	// TODO: в api.yaml указано что возвращаем всю структуру с status: active, но я бы просто вернул message о удалении
 	c.JSON(http.StatusOK, messageResp)
 }

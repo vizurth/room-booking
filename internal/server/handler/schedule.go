@@ -54,7 +54,6 @@ func (h *ScheduleHandler) RegisterRoutes(r gin.IRouter) {
 func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 	log := logger.From(c)
 
-	// TODO: в README.md указать что в req не пишем roomId, потому что оно и так берется из ссылки и то что сами генерируем id расписания
 	roomID := c.Param("roomId")
 	var req models.CreateScheduleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
