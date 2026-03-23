@@ -23,8 +23,12 @@ import (
 )
 
 const (
-	genSlotInterval  = 24 * time.Hour
-	genSlotDaysAhead = 7
+	genSlotInterval              = 24 * time.Hour
+	genSlotDaysAhead             = 7
+	conferenceServiceFailureRate = 0.1
+	conferenceServiceLatency     = time.Millisecond * 10
+	jwtSecretKey                 = "secret_key"
+	jwtTokenDuration             = time.Hour
 )
 
 type App struct {
@@ -45,10 +49,10 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 
 	log.Info(ctx, "Database connected and migrated successfully")
 
-	tokenManager := myjwt.NewTokenManager("secret_key", time.Hour)
+	tokenManager := myjwt.NewTokenManager(jwtSecretKey, jwtTokenDuration)
 	hasher := hash.NewBcryptHasher()
 
-	conferenceService := conference.NewMockConferenceService(0, time.Millisecond*3) // failure rate = 1, будет ошибка от сервиса конференций
+	conferenceService := conference.NewMockConferenceService(conferenceServiceFailureRate, conferenceServiceLatency) //
 
 	userUseCase := usecase.NewUserUseCase(repo.User, tokenManager, hasher)
 	roomUseCase := usecase.NewRoomUseCase(repo.Room)
