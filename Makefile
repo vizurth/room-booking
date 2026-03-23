@@ -1,13 +1,9 @@
 COMPOSE_PROJECT=docker-compose.yaml
 COMPOSE_DIR= .
-build_and:
-	cd $(COMPOSE_DIR) && docker-compose -f docker-compose.yaml build
-
+ROOM_ID=8a34952f-6e0e-476e-a760-080a2d29bd2 // Example Room ID for load testing, replace with actual ID as needed
+TEST_DATE=2024-06-01 // YYYY-MM-DD
 up:
 	cd $(COMPOSE_DIR) && docker-compose -f docker-compose.yaml up -d --build
-
-down:
-	cd $(COMPOSE_DIR) && docker-compose -f docker-compose.yaml down
 
 restart: down up
 
@@ -32,6 +28,24 @@ lint-fix: install-golangci-lint
 format:
 	gofmt -w -s ./internal ./cmd ./tests
 
+
+.PHONY: seed
+seed:
+	go run ./cmd/seed/main.go
+
+.PHONY: load-test
+
+load-test:
+	k6 run \
+		--env BASE_URL=http://localhost:8080 \
+		--env ROOM_ID=$(ROOM_ID) \
+		--env TEST_DATE=$(TEST_DATE) \
+		load_test.js
+
+.PHONY: mock
+mock:
+	mockery
+
 .PHONY: cover
 cover:
 	go test -short -count=1 -race -coverprofile=coverage.out ./...
@@ -39,6 +53,3 @@ cover:
 	rm coverage.out
 
 .PHONY: test-integration
-test-integration:
-	@echo "Running integration tests..."
-	go test -v -count=1 ./tests/integration/... -timeout 5m
