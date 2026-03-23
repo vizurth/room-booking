@@ -15,6 +15,11 @@ var (
 	ErrConfigNotFound = errors.New("config file not found: set CONFIG_PATH or place config.yaml in ./configs/")
 )
 
+const (
+	DefaultHTTPHost = "0.0.0.0"
+	DefaultHTTPPort = "8080"
+)
+
 type Config struct {
 	Server   HTTPConfig                `yaml:"http"`
 	Postgres repository.PostgresConfig `yaml:"postgres"`
@@ -65,7 +70,7 @@ func New() (*Config, error) {
 
 	if !yamlFound {
 		if cfg.Server.Host == "" && cfg.Server.Port == "" && cfg.Postgres.Host == "" {
-			return nil, errors.New("config not found in file or env: set CONFIG_PATH, create config.yaml or set all required env vars")
+			return nil, ErrConfigNotFound
 		}
 	}
 
@@ -75,10 +80,10 @@ func New() (*Config, error) {
 func (h *HTTPConfig) GetAddr() string {
 	host, port := h.Host, h.Port
 	if host == "" {
-		host = "0.0.0.0"
+		host = DefaultHTTPHost
 	}
 	if port == "" {
-		port = "8080"
+		port = DefaultHTTPPort
 	}
 
 	return net.JoinHostPort(host, port)
