@@ -8,6 +8,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/vizurth/test-backend-1-vizurth/internal/conference"
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"
 	"github.com/vizurth/test-backend-1-vizurth/internal/hash"
 	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
@@ -46,11 +47,14 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 
 	tokenManager := myjwt.NewTokenManager("secret_key", time.Hour)
 	hasher := hash.NewBcryptHasher()
+
+	conferenceService := conference.NewMockConferenceService(0, time.Millisecond*3) // failure rate = 1, будет ошибка от сервиса конференций
+
 	userUseCase := usecase.NewUserUseCase(repo.User, tokenManager, hasher)
 	roomUseCase := usecase.NewRoomUseCase(repo.Room)
 	scheduleUseCase := usecase.NewScheduleUseCase(repo.Schedule)
 	slotUseCase := usecase.NewSlotUseCase(repo.Slot, repo.Schedule)
-	bookingUseCase := usecase.NewBookingUseCase(repo.Booking, repo.Slot, trManager)
+	bookingUseCase := usecase.NewBookingUseCase(repo.Booking, repo.Slot, trManager, conferenceService)
 
 	userHandler := handler.NewUserHandler(userUseCase)
 	roomHandler := handler.NewRoomHandler(roomUseCase, tokenManager)
