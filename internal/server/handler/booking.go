@@ -55,7 +55,7 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 		return
 	}
 
-	booking, err := h.uc.CreateBooking(c.Request.Context(), userId, req.SlotId) // TODO: пока сделаем без ссылки на конференцию
+	booking, err := h.uc.CreateBookingWithConference(c.Request.Context(), userId, req.SlotId) // TODO: пока сделаем без ссылки на конференцию
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrBookingNotFound):

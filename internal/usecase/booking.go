@@ -11,16 +11,18 @@ import (
 )
 
 type bookingUseCase struct {
-	bookingRepo domain.BookingRepository
-	slotRepo    domain.SlotRepository
-	trmManager  *manager.Manager
+	bookingRepo       domain.BookingRepository
+	slotRepo          domain.SlotRepository
+	trmManager        *manager.Manager
+	conferenceService domain.ConferenceService
 }
 
-func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.SlotRepository, trmManager *manager.Manager) domain.BookingUseCase {
+func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.SlotRepository, trmManager *manager.Manager, service domain.ConferenceService) domain.BookingUseCase {
 	return &bookingUseCase{
-		bookingRepo: bookingRepo,
-		slotRepo:    slotRepo,
-		trmManager:  trmManager,
+		bookingRepo:       bookingRepo,
+		slotRepo:          slotRepo,
+		trmManager:        trmManager,
+		conferenceService: service,
 	}
 }
 
@@ -62,9 +64,11 @@ func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slo
 		bookingId := uuid.New().String()
 		// TODO: call external service to create conference and get link
 		if withConferenceLink {
-			conferenceLink = "https://example.com/conference/" + bookingId
-		} else {
-			conferenceLink = ""
+			link, err := uc.conferenceService.CreateConference(ctx, bookingId)
+			if err != nil {
+				return fmt.Errorf("create booking: conference service: %w", err)
+			}
+			conferenceLink = link
 		}
 
 		booking := &domain.Booking{
