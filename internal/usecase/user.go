@@ -10,6 +10,11 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 )
 
+const (
+	emailPostfix = "@example.com"
+	dummyHash    = "dummy_hash"
+)
+
 type TokenGenerator interface {
 	GenerateToken(userID string, role string) (string, error)
 }
@@ -82,11 +87,11 @@ func (uc *userUseCase) Login(ctx context.Context, email, password string) (strin
 }
 
 func (uc *userUseCase) DummyLogin(ctx context.Context, role string) (string, error) {
-	if role != "admin" && role != "user" {
+	if role != string(domain.RoleAdmin) && role != string(domain.RoleUser) {
 		return "", domain.ErrInvalidRole
 	}
 
-	email := role + "@example.com"
+	email := role + emailPostfix
 	user, err := uc.userRepo.GetByEmail(ctx, email)
 	if err != nil {
 		if !errors.Is(err, domain.ErrUserNotFound) {
@@ -95,7 +100,7 @@ func (uc *userUseCase) DummyLogin(ctx context.Context, role string) (string, err
 		user = &domain.User{
 			Id:           uuid.New().String(),
 			Email:        email,
-			PasswordHash: "dummy_hash",
+			PasswordHash: dummyHash,
 			Role:         domain.Role(role),
 			RegisteredAt: time.Now(),
 		}
