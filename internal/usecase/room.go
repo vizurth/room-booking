@@ -43,6 +43,7 @@ func (uc *roomUseCase) CreateRoom(ctx context.Context, name, description string,
 
 	return room, nil
 }
+
 func (uc *roomUseCase) GetAllRooms(ctx context.Context) ([]*domain.Room, error) {
 	rooms, err := uc.roomRepo.GetAll(ctx)
 	if err != nil {

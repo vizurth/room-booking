@@ -9,6 +9,10 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 )
 
+const (
+	timeLayout = "15:04"
+)
+
 type scheduleUseCase struct {
 	scheduleRepo domain.ScheduleRepository
 }
@@ -20,17 +24,15 @@ func NewScheduleUseCase(scheduleRepo domain.ScheduleRepository) domain.ScheduleU
 }
 
 func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, daysOfWeek []time.Weekday, startTime, endTime string) (*domain.Schedule, error) {
-	startTimeParsed, err := time.Parse("15:04", startTime)
+	startTimeParsed, err := time.Parse(timeLayout, startTime)
 	if err != nil {
 		return nil, fmt.Errorf("parse start time: %w", err)
 	}
 
-	endTimeParsed, err := time.Parse("15:04", endTime)
+	endTimeParsed, err := time.Parse(timeLayout, endTime)
 	if err != nil {
 		return nil, fmt.Errorf("parse end time: %w", err)
 	}
-
-	// Normalize times to the same date for comparison
 
 	if !startTimeParsed.Before(endTimeParsed) {
 		return nil, domain.ErrStartTimeBeforeEndTime
