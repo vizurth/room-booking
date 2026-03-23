@@ -9,6 +9,10 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 )
 
+const (
+	conferenceLinkPrefix = "https://meet.example.com/conf-"
+)
+
 type MockConferenceService struct {
 	FailureRate float64
 	Latency     time.Duration
@@ -32,5 +36,5 @@ func (m *MockConferenceService) CreateConference(ctx context.Context, bookingID 
 		return "", domain.ErrConferenceServiceInvalid
 	}
 
-	return "https://meet.example.com/conf-" + bookingID, nil
+	return conferenceLinkPrefix + bookingID, nil
 }
