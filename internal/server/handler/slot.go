@@ -31,6 +31,23 @@ func (h *SlotHandler) RegisterRoutes(r gin.IRouter) {
 	slotGroup.GET("/:room_id/slots/list", h.GetAvailableSlots)
 }
 
+// GetAvailableSlots godoc
+//
+//	@Summary		Список доступных слотов
+//	@Description	Возвращает доступные для бронирования слоты по переговорке и дате. Наиболее нагруженный эндпоинт.
+//	@Description	Возвращает только слоты без активной брони и только будущие (start >= now).
+//	@Description	Если у переговорки нет расписания — возвращает пустой список.
+//	@Tags			Slots
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			room_id	path		string	true	"UUID переговорки"
+//	@Param			date	query		string	true	"Дата в формате YYYY-MM-DD"	example:"2024-06-10"
+//	@Success		200		{object}	models.ListSlotsResponse
+//	@Failure		400		{object}	models.ErrorResponse400	"Отсутствует или некорректен параметр date"
+//	@Failure		401		{object}	models.ErrorResponse400
+//	@Failure		404		{object}	models.ErrorResponse400	"Переговорка не найдена"
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/rooms/{room_id}/slots/list [get]
 func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 	log := logger.From(c)
 
@@ -77,7 +94,11 @@ func (h *SlotHandler) GetAvailableSlots(c *gin.Context) {
 	if len(slotsInfo) == 0 {
 		slotsInfo = []models.SlotInfo{}
 	}
-	c.JSON(http.StatusOK, gin.H{"slots": slotsInfo})
+
+	resp := models.ListSlotsResponse{
+		Slots: slotsInfo,
+	}
+	c.JSON(http.StatusOK, resp)
 }
 
 func parseDate(dateStr string) (time.Time, error) {

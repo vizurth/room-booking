@@ -52,4 +52,6 @@ cover:
 	go tool cover -html=coverage.out
 	rm coverage.out
 
-.PHONY: test-integration
+.PHONY: swagger
+swagger:
+	swag init -g cmd/api/main.go -o docs

@@ -1,9 +1,26 @@
+// @title           Room Booking Service
+// @version         1.0
+// @description     Сервис бронирования переговорок
+
+// @contact.name    vizurth
+// @contact.url     https://github.com/vizurth/test-backend-1-vizurth
+
+// @host      localhost:8080
+// @BasePath  /
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Введите токен в формате: Bearer {token}
+
 package main
 
 import (
 	"context"
 	"fmt"
 	"os"
+
+	_ "github.com/vizurth/test-backend-1-vizurth/docs" // swagger docs — генерируется командой swag init
 
 	"github.com/vizurth/test-backend-1-vizurth/internal/app"
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"

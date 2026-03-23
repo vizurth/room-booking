@@ -7,6 +7,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	swaggerFiles "github.com/swaggo/files"
+	ginSwagger "github.com/swaggo/gin-swagger"
 	"github.com/vizurth/test-backend-1-vizurth/internal/config"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	"go.uber.org/zap"
@@ -15,6 +17,7 @@ import (
 type Handler interface {
 	RegisterRoutes(r gin.IRouter)
 }
+
 type Server struct {
 	server *http.Server
 	cfg    config.HTTPConfig
@@ -53,6 +56,8 @@ func registerRoutes(ctx context.Context, log *logger.Logger, handlers ...Handler
 		c.Status(http.StatusOK)
 	})
 
+	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
 	for _, h := range handlers {
 		h.RegisterRoutes(r)
 	}
@@ -76,6 +81,7 @@ func (s *Server) Run(ctx context.Context) error {
 
 	return err
 }
+
 func (s *Server) Close(ctx context.Context) error {
 	closeCtx, cancel := context.WithTimeout(ctx, s.cfg.Timeout.Server)
 	defer cancel()

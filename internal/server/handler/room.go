@@ -32,6 +32,17 @@ func (h *RoomHandler) RegisterRoutes(r gin.IRouter) {
 	roomGroup.POST("/create", middleware.AdminOnly(), h.CreateRoom)
 }
 
+// ListRooms godoc
+//
+//	@Summary		Список переговорок
+//	@Description	Возвращает список всех переговорок. Доступно для admin и user.
+//	@Tags			Rooms
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Success		200	{object}	models.ListRoomsResponse
+//	@Failure		401	{object}	models.ErrorResponse400
+//	@Failure		500	{object}	models.ErrorResponse500
+//	@Router			/rooms/list [get]
 func (h *RoomHandler) ListRooms(c *gin.Context) {
 	log := logger.From(c)
 
@@ -43,9 +54,38 @@ func (h *RoomHandler) ListRooms(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{"rooms": rooms})
+	roomsList := make([]models.RoomInfo, len(rooms))
+	for i, room := range rooms {
+		roomsList[i] = models.RoomInfo{
+			Id:          room.Id,
+			Name:        room.Name,
+			Description: room.Description,
+			Capacity:    room.Capacity,
+			CreatedAt:   room.CreatedAt.Format(time.RFC3339),
+		}
+	}
+
+	roomsResponse := models.ListRoomsResponse{
+		Rooms: roomsList,
+	}
+	c.JSON(http.StatusOK, roomsResponse)
 }
 
+// CreateRoom godoc
+//
+//	@Summary		Создать переговорку
+//	@Description	Создаёт новую переговорку. Доступно только для admin.
+//	@Tags			Rooms
+//	@Accept			json
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			request	body		models.CreateRoomRequest	true	"Данные переговорки"
+//	@Success		201		{object}	models.CreateRoomResponseBody
+//	@Failure		400		{object}	models.ErrorResponse400
+//	@Failure		401		{object}	models.ErrorResponse400
+//	@Failure		403		{object}	models.ErrorResponse400
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/rooms/create [post]
 func (h *RoomHandler) CreateRoom(c *gin.Context) {
 	log := logger.From(c)
 
@@ -90,5 +130,10 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 		Capacity:    room.Capacity,
 		CreatedAt:   room.CreatedAt.Format(time.RFC3339),
 	}
-	c.JSON(http.StatusCreated, gin.H{"room": resp})
+
+	roomResp := models.CreateRoomResponseBody{
+		Room: resp,
+	}
+
+	c.JSON(http.StatusCreated, roomResp)
 }

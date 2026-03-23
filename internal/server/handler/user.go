@@ -29,6 +29,18 @@ func (h *UserHandler) RegisterRoutes(r gin.IRouter) {
 	authGroup.POST("/dummyLogin", h.DummyLogin)
 }
 
+// Register godoc
+//
+//	@Summary		Регистрация пользователя
+//	@Description	Создаёт нового пользователя. Дополнительное задание — необязательно.
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		models.RegisterRequest	true	"Данные пользователя"
+//	@Success		201		{object}	models.RegisterResponseBody
+//	@Failure		400		{object}	models.ErrorResponse400
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/register [post]
 func (h *UserHandler) Register(c *gin.Context) {
 	log := logger.From(c)
 
@@ -61,15 +73,30 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	resp := models.RegisterResponse{
-		ID:        user.Id,
-		Email:     user.Email,
-		Role:      string(user.Role),
-		CreatedAt: user.RegisteredAt.Format(time.RFC3339),
+	userResp := models.RegisterResponseBody{
+		User: models.RegisterResponse{
+			ID:        user.Id,
+			Email:     user.Email,
+			Role:      string(user.Role),
+			CreatedAt: user.RegisteredAt.Format(time.RFC3339),
+		},
 	}
-	c.JSON(http.StatusCreated, gin.H{"user": resp})
+	c.JSON(http.StatusCreated, userResp)
 }
 
+// Login godoc
+//
+//	@Summary		Авторизация по email и паролю
+//	@Description	Авторизует пользователя и возвращает JWT. Дополнительное задание — необязательно.
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		models.LoginRequest	true	"Учётные данные"
+//	@Success		200		{object}	models.LoginResponse
+//	@Failure		400		{object}	models.ErrorResponse400
+//	@Failure		401		{object}	models.ErrorResponse400
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/login [post]
 func (h *UserHandler) Login(c *gin.Context) {
 	log := logger.From(c)
 
@@ -109,6 +136,18 @@ func (h *UserHandler) Login(c *gin.Context) {
 	c.JSON(http.StatusOK, resp)
 }
 
+// DummyLogin godoc
+//
+//	@Summary		Получить тестовый JWT по роли
+//	@Description	Выдаёт тестовый JWT для указанной роли (admin / user). Обязательный эндпоинт.
+//	@Tags			Auth
+//	@Accept			json
+//	@Produce		json
+//	@Param			request	body		models.DummyLoginRequest	true	"Роль пользователя"
+//	@Success		200		{object}	models.DummyLoginResponse
+//	@Failure		400		{object}	models.ErrorResponse400
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/dummyLogin [post]
 func (h *UserHandler) DummyLogin(c *gin.Context) {
 	log := logger.From(c)
 

@@ -33,7 +33,25 @@ func (h *ScheduleHandler) RegisterRoutes(r gin.IRouter) {
 	scheduleGroup.POST("/:roomId/schedule/create", middleware.AdminOnly(), h.CreateSchedule)
 }
 
-func (h *ScheduleHandler) CreateSchedule(c *gin.Context) { // TODO: Сделать чтобы startTime и endTime были в UTC
+// CreateSchedule godoc
+//
+//	@Summary		Создать расписание переговорки
+//	@Description	Создаёт расписание для переговорки. Можно создать только один раз. Доступно только для admin.
+//	@Description	После создания расписания система автоматически генерирует слоты на 14 дней вперёд.
+//	@Description	daysOfWeek: 1=Пн, 2=Вт, 3=Ср, 4=Чт, 5=Пт, 6=Сб, 7=Вс
+//	@Tags			Schedules
+//	@Accept			json
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			roomId	path		string							true	"UUID переговорки"
+//	@Param			request	body		models.CreateScheduleRequest	true	"Данные расписания"
+//	@Success		201		{object}	models.CreateScheduleResponseBody
+//	@Failure		400		{object}	models.ErrorResponse400
+//	@Failure		401		{object}	models.ErrorResponse400
+//	@Failure		404		{object}	models.ErrorResponse400
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/rooms/{roomId}/schedule/create [post]
+func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 	log := logger.From(c)
 
 	// TODO: в README.md указать что в req не пишем roomId, потому что оно и так берется из ссылки и то что сами генерируем id расписания
@@ -41,14 +59,14 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) { // TODO: Сделат
 	var req models.CreateScheduleRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
-		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 
 		return
 	}
 
 	if len(req.DaysOfWeek) == 0 {
 		log.Error(c, "days of week cannot be empty")
-		c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 
 		return
 	}
@@ -56,7 +74,7 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) { // TODO: Сделат
 	for _, day := range req.DaysOfWeek {
 		if day < 1 || day > 7 {
 			log.Error(c, "invalid day of week:", zap.Int("day", day))
-			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 
 			return
 		}
@@ -72,13 +90,13 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) { // TODO: Сделат
 		switch {
 		case errors.Is(err, domain.ErrRoomNotFound):
 			log.Error(c, "room not found:", zap.String("roomId", roomID), zap.Error(err))
-			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
+			c.JSON(http.StatusNotFound, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.Is(err, domain.ErrScheduleAlreadyExists):
 			log.Error(c, "schedule for this room already exists and cannot be changed:", zap.String("roomId", roomID), zap.Error(err))
-			c.JSON(400, errorResp("SCHEDULE_EXISTS", "schedule for this room already exists and cannot be changed"))
+			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 		default:
 			log.Error(c, "failed to create schedule:", zap.String("roomId", roomID), zap.Error(err))
-			c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
+			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
 
 		return
@@ -94,12 +112,15 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) { // TODO: Сделат
 		daysOfWeek = append(daysOfWeek, int(day))
 	}
 
-	resp := models.CreateScheduleResponse{
-		Id:         schedule.Id,
-		RoomID:     schedule.RoomId,
-		DaysOfWeek: daysOfWeek,
-		StartTime:  schedule.StartTime.Format("15:04"),
-		EndTime:    schedule.EndTime.Format("15:04"),
+	scheduleResp := models.CreateScheduleResponseBody{
+		Schedule: models.CreateScheduleResponse{
+			Id:         schedule.Id,
+			RoomID:     schedule.RoomId,
+			DaysOfWeek: daysOfWeek,
+			StartTime:  schedule.StartTime.Format("15:04"),
+			EndTime:    schedule.EndTime.Format("15:04"),
+		},
 	}
-	c.JSON(http.StatusCreated, gin.H{"schedule": resp})
+
+	c.JSON(http.StatusCreated, scheduleResp)
 }

@@ -12,11 +12,17 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go mod download
 
+# Устанавливаем swag для генерации swagger документации
+RUN go install github.com/swaggo/swag/cmd/swag@latest
+
 # Копируем исходный код
 COPY cmd/ ./cmd/
 COPY internal/ ./internal/
 COPY config/ ./config/
 COPY migrations/ ./migrations/
+
+# Генерируем swagger документацию
+RUN swag init -g cmd/api/main.go -o docs
 
 # Собираем приложение с кэшированием сборки
 RUN --mount=type=cache,target=/root/.cache/go-build \

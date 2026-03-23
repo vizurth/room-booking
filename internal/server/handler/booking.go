@@ -35,6 +35,24 @@ func (h *BookingHandler) RegisterRoutes(r gin.IRouter) {
 	bookingGroup.POST("/:bookingId/cancel", middleware.UserOnly(), h.CancelBooking)
 }
 
+// CreateBooking godoc
+//
+//	@Summary		Создать бронь
+//	@Description	Создаёт бронь на слот от имени текущего пользователя. Доступно только для user.
+//	@Description	userId берётся из JWT-токена. Нельзя забронировать слот в прошлом.
+//	@Tags			Bookings
+//	@Accept			json
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			request	body		models.CreateBookingRequest	true	"Данные брони"
+//	@Success		201		{object}	models.CreateBookingResponseBody
+//	@Failure		400		{object}	models.ErrorResponse400	"Неверный запрос или слот уже занят"
+//	@Failure		401		{object}	models.ErrorResponse400
+//	@Failure		403		{object}	models.ErrorResponse400	"Только user может создавать брони"
+//	@Failure		404		{object}	models.ErrorResponse400	"Слот не найден"
+//	@Failure		409		{object}	models.ErrorResponse400	"Слот уже занят"
+//	@Failure		500		{object}	models.ErrorResponse500
+//	@Router			/bookings/create [post]
 func (h *BookingHandler) CreateBooking(c *gin.Context) {
 	log := logger.From(c)
 
@@ -72,19 +90,34 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 		return
 	}
 
-	resp := models.CreateBookingResponse{
-		Id:             booking.Id,
-		SlotId:         booking.SlotId,
-		UserId:         booking.UserId,
-		Status:         string(booking.Status),
-		ConferenceLink: booking.ConferenceLink,
-		CreatedAt:      booking.CreatedAt.Format(time.RFC3339),
+	bookingResp := models.CreateBookingResponseBody{
+		Booking: models.CreateBookingResponse{
+			Id:             booking.Id,
+			SlotId:         booking.SlotId,
+			UserId:         booking.UserId,
+			Status:         string(booking.Status),
+			ConferenceLink: booking.ConferenceLink,
+			CreatedAt:      booking.CreatedAt.Format(time.RFC3339),
+		},
 	}
-	c.JSON(http.StatusCreated, gin.H{
-		"booking": resp,
-	})
+	c.JSON(http.StatusCreated, bookingResp)
 }
 
+// ListUserBookings godoc
+//
+//	@Summary		Список всех броней
+//	@Description	Возвращает все брони с пагинацией. Доступно только для admin.
+//	@Tags			Bookings
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			page		query		int	false	"Номер страницы (по умолчанию 1)"		minimum(1)
+//	@Param			pageSize	query		int	false	"Размер страницы (по умолчанию 20, максимум 100)"	minimum(1)	maximum(100)
+//	@Success		200			{object}	models.PaginationResponseBody
+//	@Failure		400			{object}	models.ErrorResponse400
+//	@Failure		401			{object}	models.ErrorResponse400
+//	@Failure		403			{object}	models.ErrorResponse400	"Только admin"
+//	@Failure		500			{object}	models.ErrorResponse500
+//	@Router			/bookings/list [get]
 func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 	log := logger.From(c)
 
@@ -132,16 +165,30 @@ func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 		}
 	}
 
-	c.JSON(200, gin.H{
-		"bookings": respBooking,
-		"pagination": gin.H{
-			"page":     page,
-			"pageSize": pageSize,
-			"total":    totalCount,
+	paginationResp := models.PaginationResponseBody{
+		Bookings: respBooking,
+		PaginationInfo: models.PaginationInfo{
+			Page:     page,
+			PageSize: pageSize,
+			Total:    totalCount,
 		},
-	})
+	}
+
+	c.JSON(200, paginationResp)
 }
 
+// ListMyBookings godoc
+//
+//	@Summary		Мои брони
+//	@Description	Возвращает брони текущего пользователя. Только будущие слоты (start >= now). Доступно только для user.
+//	@Tags			Bookings
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Success		200	{object}	models.ListMyBookingsResponseBody
+//	@Failure		401	{object}	models.ErrorResponse400
+//	@Failure		403	{object}	models.ErrorResponse400	"Только user"
+//	@Failure		500	{object}	models.ErrorResponse500
+//	@Router			/bookings/my [get]
 func (h *BookingHandler) ListMyBookings(c *gin.Context) {
 	log := logger.From(c)
 
@@ -167,11 +214,28 @@ func (h *BookingHandler) ListMyBookings(c *gin.Context) {
 		}
 	}
 
-	c.JSON(200, gin.H{
-		"bookings": respBooking,
-	})
+	bookingResp := models.ListMyBookingsResponseBody{
+		Bookings: respBooking,
+	}
+
+	c.JSON(200, bookingResp)
 }
 
+// CancelBooking godoc
+//
+//	@Summary		Отменить бронь
+//	@Description	Отменяет бронь пользователя. Только своя бронь, только user.
+//	@Description	Операция идемпотентна: повторный вызов на уже отменённой брони возвращает 200.
+//	@Tags			Bookings
+//	@Produce		json
+//	@Security		BearerAuth
+//	@Param			bookingId	path		string	true	"UUID брони"
+//	@Success		200			{object}	models.SuccessMessageResponse
+//	@Failure		401			{object}	models.ErrorResponse400
+//	@Failure		403			{object}	models.ErrorResponse400	"Чужая бронь или роль не user"
+//	@Failure		404			{object}	models.ErrorResponse400	"Бронь не найдена"
+//	@Failure		500			{object}	models.ErrorResponse500
+//	@Router			/bookings/{bookingId}/cancel [post]
 func (h *BookingHandler) CancelBooking(c *gin.Context) {
 	log := logger.From(c)
 
@@ -202,7 +266,9 @@ func (h *BookingHandler) CancelBooking(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message": "booking cancelled successfully", // TODO: в api.yaml указано что возвращаем всю структуру с status: active, но я бы просто вернул message о удалении
-	})
+	messageResp := models.SuccessMessageResponse{
+		Message: "booking cancelled successfully",
+	}
+	// TODO: в api.yaml указано что возвращаем всю структуру с status: active, но я бы просто вернул message о удалении
+	c.JSON(http.StatusOK, messageResp)
 }
