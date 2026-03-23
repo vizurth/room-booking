@@ -17,7 +17,7 @@ type BookingStatus string
 
 const (
 	BookingStatusActive   BookingStatus = "active"
-	BookingStatusCanceled BookingStatus = "canceled"
+	BookingStatusCanceled BookingStatus = "cancelled"
 )
 
 type Booking struct {

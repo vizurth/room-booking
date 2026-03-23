@@ -5,19 +5,22 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/avito-tech/go-transaction-manager/trm/v2/manager"
 	"github.com/google/uuid"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 )
 
+type TxManager interface {
+	Do(ctx context.Context, fn func(context.Context) error) error
+}
+
 type bookingUseCase struct {
 	bookingRepo       domain.BookingRepository
 	slotRepo          domain.SlotRepository
-	trmManager        *manager.Manager
+	trmManager        TxManager
 	conferenceService domain.ConferenceService
 }
 
-func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.SlotRepository, trmManager *manager.Manager, service domain.ConferenceService) domain.BookingUseCase {
+func NewBookingUseCase(bookingRepo domain.BookingRepository, slotRepo domain.SlotRepository, trmManager TxManager, service domain.ConferenceService) domain.BookingUseCase {
 	return &bookingUseCase{
 		bookingRepo:       bookingRepo,
 		slotRepo:          slotRepo,

@@ -60,6 +60,10 @@ func registerRoutes(ctx context.Context, log *logger.Logger, handlers ...Handler
 	return r
 }
 
+func (s *Server) Handler() http.Handler {
+	return s.server.Handler
+}
+
 func (s *Server) Run(ctx context.Context) error {
 	s.log.Info(ctx, "starting server",
 		zap.String("addr", s.server.Addr),
