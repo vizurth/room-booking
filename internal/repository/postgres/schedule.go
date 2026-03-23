@@ -34,7 +34,7 @@ func (s *scheduleRepository) Create(ctx context.Context, schedule *domain.Schedu
 
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == pgErrorUniqueViolation {
 			return nil, domain.ErrScheduleAlreadyExists
 		}
 

@@ -35,7 +35,7 @@ func (r *userRepository) Create(ctx context.Context, user *domain.User) error {
 
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == pgErrorUniqueViolation {
 			return domain.ErrUserAlreadyExists
 		}
 

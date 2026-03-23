@@ -48,7 +48,7 @@ func (b *bookingRepository) Create(ctx context.Context, booking *domain.Booking)
 
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == pgErrorUniqueViolation {
 			return domain.ErrSlotAlreadyBooked
 		}
 

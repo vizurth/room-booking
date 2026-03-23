@@ -32,7 +32,7 @@ func (r *roomRepository) Create(ctx context.Context, room *domain.Room) error {
 
 	if err != nil {
 		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		if errors.As(err, &pgErr) && pgErr.Code == pgErrorUniqueViolation {
 			return domain.ErrRoomAlreadyExists
 		}
 
