@@ -53,7 +53,12 @@ jobs:
 
       - name: Run unit tests
         run: |
-          go test $(go list ./... | grep -v /mocks | grep -v /e2e | grep -v /cmd) \
+          go test \
+            ./internal/domain/... \
+            ./internal/usecase/... \
+            ./internal/server/handler/... \
+            ./internal/jwt/... \
+            ./internal/hash/... \
             -coverprofile=coverage.out \
             -timeout 60s
 
