@@ -14,6 +14,10 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	daysAheadForSlotGeneration = 7
+)
+
 type ScheduleHandler struct {
 	scheduleUc domain.ScheduleUseCase
 	slotUc     domain.SlotUseCase
@@ -103,7 +107,7 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 		return
 	}
 
-	genErr := h.slotUc.GenerateSlotsForRoom(c.Request.Context(), roomID, 14) // К примеру, на 2 недели вперёд
+	genErr := h.slotUc.GenerateSlotsForRoom(c.Request.Context(), roomID, daysAheadForSlotGeneration)
 	if genErr != nil {
 		log.Error(c, "failed to generate slots:", zap.String("roomId", roomID), zap.Error(genErr))
 	}
