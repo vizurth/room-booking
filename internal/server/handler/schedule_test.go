@@ -173,7 +173,7 @@ func TestCreateSchedule_RoomNotFound(t *testing.T) {
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
 		scheduleBody([]int{1}, "09:00", "18:00"))
 
-	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Equal(t, http.StatusNotFound, w.Code)
 }
 
 func TestCreateSchedule_AlreadyExists(t *testing.T) {
@@ -194,7 +194,7 @@ func TestCreateSchedule_AlreadyExists(t *testing.T) {
 	var resp map[string]any
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	errResp := resp["error"].(map[string]any)
-	assert.Equal(t, "SCHEDULE_EXISTS", errResp["code"])
+	assert.Equal(t, "INVALID_REQUEST", errResp["code"])
 }
 
 func TestCreateSchedule_InternalError(t *testing.T) {

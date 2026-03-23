@@ -1,39 +1,50 @@
-COMPOSE_PROJECT=docker-compose.yaml
-COMPOSE_DIR= .
-ROOM_ID=8a34952f-6e0e-476e-a760-080a2d29bd2 // Example Room ID for load testing, replace with actual ID as needed
-TEST_DATE=2024-06-01 // YYYY-MM-DD
+COMPOSE_FILE  := docker-compose.yaml
+COMPOSE_DIR   := .
+
+ROOM_ID   ?= 8a34952f-6e0e-476e-a760-080a2d29bd2 // ID комнаты для нагрузочного теста
+TEST_DATE ?= 2024-06-01 // Дата для генерации тестовых данных в нагрузочном тесте (формат YYYY-MM-DD)
+
+
+.PHONY: help up down seed swagger mock test cover load-test install-golangci-lint lint lint-fix
+help:
+	@echo ""
+	@echo "  make up           — поднять сервис в Docker"
+	@echo "  make seed         — заполнить БД тестовыми данными"
+	@echo "  make swagger      — сгенерировать Swagger документацию"
+	@echo "  make mock         — сгенерировать моки через mockery"
+	@echo "  make lint         — запустить линтер"
+	@echo "  make lint-fix     — запустить линтер с автоисправлением"
+	@echo "  make cover        — запустить тесты и открыть отчёт о покрытии"
+	@echo "  make load-test    — запустить нагрузочный тест (k6)"
+	@echo ""
+
 up:
-	cd $(COMPOSE_DIR) && docker-compose -f docker-compose.yaml up -d --build
+	cd $(COMPOSE_DIR) && docker-compose -f $(COMPOSE_FILE) up -d --build
 
-restart: down up
+down:
+	cd $(COMPOSE_DIR) && docker-compose -f $(COMPOSE_FILE) down
 
-LOCAL_BIN:=$(CURDIR)/bin
-
-install-deps:
-	GOBIN=$(LOCAL_BIN) go install github.com/golang-migrate/migrate
-	GOBIN=$(LOCAL_BIN) go install github.com/golang/mock/mockgen@v1.6.0
-
-get-deps:
-	go get -u github.com/golang-migrate/migrate
-
-install-golangci-lint:
-	GOBIN=$(LOCAL_BIN) go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-
-lint:
-	golangci-lint run ./...
-
-lint-fix: install-golangci-lint
-	$(LOCAL_BIN)/golangci-lint run ./... --config .golangci.yml --fix
-
-format:
-	gofmt -w -s ./internal ./cmd ./tests
-
-
-.PHONY: seed
 seed:
 	go run ./cmd/seed/main.go
 
-.PHONY: load-test
+swagger:
+	swag init -g cmd/api/main.go -o docs
+
+mock:
+	mockery
+
+test:
+	go test -short -count=1 ./...
+
+cover:
+	go test -short -count=1 -race -coverprofile=coverage.out \
+		./internal/domain/... \
+		./internal/usecase/... \
+		./internal/server/handler/... \
+		./internal/jwt/... \
+		./internal/hash/...
+	go tool cover -html=coverage.out
+	rm coverage.out
 
 load-test:
 	k6 run \
@@ -42,16 +53,11 @@ load-test:
 		--env TEST_DATE=$(TEST_DATE) \
 		load_test.js
 
-.PHONY: mock
-mock:
-	mockery
+install-golangci-lint:
+	go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
 
-.PHONY: cover
-cover:
-	go test -short -count=1 -race -coverprofile=coverage.out ./...
-	go tool cover -html=coverage.out
-	rm coverage.out
+lint:
+	golangci-lint run ./...
 
-.PHONY: swagger
-swagger:
-	swag init -g cmd/api/main.go -o docs
+lint-fix:
+	golangci-lint run ./... --config .golangci.yml --fix
