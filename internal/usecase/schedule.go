@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/google/uuid"
@@ -57,8 +58,12 @@ func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, da
 
 	schedule.DaysOfWeek = make([]time.Weekday, 0, len(uniqueDays))
 	for day := range uniqueDays {
-		schedule.DaysOfWeek = append(schedule.DaysOfWeek, day+1)
+		schedule.DaysOfWeek = append(schedule.DaysOfWeek, day)
 	}
+
+	sort.Slice(schedule.DaysOfWeek, func(i, j int) bool {
+		return schedule.DaysOfWeek[i] < schedule.DaysOfWeek[j]
+	})
 
 	createdSchedule, err := uc.scheduleRepo.Create(ctx, schedule)
 	if err != nil {

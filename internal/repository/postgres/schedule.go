@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"errors"
+	"time"
 
 	trmpgx "github.com/avito-tech/go-transaction-manager/drivers/pgxv5/v2"
 	"github.com/jackc/pgx/v5"
@@ -27,10 +28,17 @@ func (s *scheduleRepository) Create(ctx context.Context, schedule *domain.Schedu
 	conn := s.getter.DefaultTrOrDB(ctx, s.pool)
 	query := `
 		INSERT INTO schedules (id, room_id, days_of_week, start_time, end_time) VALUES ($1, $2, $3, $4, $5)
-		
 	`
 
-	_, err := conn.Exec(ctx, query, schedule.Id, schedule.RoomId, schedule.DaysOfWeek, schedule.StartTime, schedule.EndTime)
+	daysInt16 := make([]int16, len(schedule.DaysOfWeek))
+	for i, d := range schedule.DaysOfWeek {
+		if d == time.Sunday {
+			daysInt16[i] = 7
+		} else {
+			daysInt16[i] = int16(d)
+		}
+	}
+	_, err := conn.Exec(ctx, query, schedule.Id, schedule.RoomId, daysInt16, schedule.StartTime, schedule.EndTime)
 
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -52,12 +60,22 @@ func (s *scheduleRepository) GetByRoomId(ctx context.Context, roomId string) (*d
 	row := conn.QueryRow(ctx, query, roomId)
 
 	var schedule domain.Schedule
-	if err := row.Scan(&schedule.Id, &schedule.RoomId, &schedule.DaysOfWeek, &schedule.StartTime, &schedule.EndTime); err != nil {
+	var daysFromDB []int
+	if err := row.Scan(&schedule.Id, &schedule.RoomId, daysFromDB, &schedule.StartTime, &schedule.EndTime); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrScheduleNotFound
 		}
 
 		return nil, err
+	}
+
+	schedule.DaysOfWeek = make([]time.Weekday, len(daysFromDB))
+	for i, d := range daysFromDB {
+		if d == 7 {
+			schedule.DaysOfWeek[i] = time.Sunday
+		} else {
+			schedule.DaysOfWeek[i] = time.Weekday(d)
+		}
 	}
 
 	return &schedule, nil
@@ -77,9 +95,20 @@ func (s *scheduleRepository) GetAll(ctx context.Context) ([]*domain.Schedule, er
 	var schedules []*domain.Schedule
 	for rows.Next() {
 		var schedule domain.Schedule
-		if err := rows.Scan(&schedule.Id, &schedule.RoomId, &schedule.DaysOfWeek, &schedule.StartTime, &schedule.EndTime); err != nil {
+		var daysFromDB []int16
+		if err := rows.Scan(&schedule.Id, &schedule.RoomId, &daysFromDB, &schedule.StartTime, &schedule.EndTime); err != nil {
 			return nil, err
 		}
+
+		schedule.DaysOfWeek = make([]time.Weekday, len(daysFromDB))
+		for i, d := range daysFromDB {
+			if d == 7 {
+				schedule.DaysOfWeek[i] = time.Sunday
+			} else {
+				schedule.DaysOfWeek[i] = time.Weekday(d)
+			}
+		}
+
 		schedules = append(schedules, &schedule)
 	}
 

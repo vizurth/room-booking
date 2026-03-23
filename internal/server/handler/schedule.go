@@ -85,7 +85,11 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 
 	var days []time.Weekday
 	for _, day := range req.DaysOfWeek {
-		days = append(days, time.Weekday(day-1))
+		if day == 7 {
+			days = append(days, time.Sunday)
+		} else {
+			days = append(days, time.Weekday(day))
+		}
 	}
 
 	log.Info(c, "creating schedule for room:", zap.String("roomId", roomID), zap.Any("daysOfWeek", days), zap.String("startTime", req.StartTime), zap.String("endTime", req.EndTime))
@@ -103,7 +107,6 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 			log.Error(c, "failed to create schedule:", zap.String("roomId", roomID), zap.Error(err))
 			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
-
 		return
 	}
 
@@ -114,7 +117,11 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 
 	var daysOfWeek []int
 	for _, day := range schedule.DaysOfWeek {
-		daysOfWeek = append(daysOfWeek, int(day))
+		if day == time.Sunday {
+			daysOfWeek = append(daysOfWeek, 7)
+		} else {
+			daysOfWeek = append(daysOfWeek, int(day))
+		}
 	}
 
 	scheduleResp := models.CreateScheduleResponseBody{
