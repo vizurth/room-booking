@@ -33,7 +33,7 @@ func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator, has
 	}
 }
 
-func (uc *userUseCase) Register(ctx context.Context, email, password string) (*domain.User, error) {
+func (uc *userUseCase) Register(ctx context.Context, email, password, role string) (*domain.User, error) {
 	passwordHash, err := uc.hasher.HashPassword(password)
 	if err != nil {
 		return nil, fmt.Errorf("register: %w", err)
@@ -43,7 +43,7 @@ func (uc *userUseCase) Register(ctx context.Context, email, password string) (*d
 		Id:           uuid.New().String(),
 		Email:        email,
 		PasswordHash: passwordHash,
-		Role:         domain.RoleUser,
+		Role:         domain.Role(role),
 		RegisteredAt: time.Now(),
 	}
 

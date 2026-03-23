@@ -47,7 +47,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	user, err := h.uc.Register(c.Request.Context(), req.Email, req.Password)
+	user, err := h.uc.Register(c.Request.Context(), req.Email, req.Password, req.Role)
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrUserAlreadyExists):
