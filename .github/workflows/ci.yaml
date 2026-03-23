@@ -85,7 +85,7 @@ jobs:
 
       - name: Run E2E tests
         run: |
-          go test ./internal/e2e/... \
+          go test ./test/e2e/... \
             -v \
             -timeout 120s
 
