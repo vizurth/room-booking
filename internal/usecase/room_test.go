@@ -106,8 +106,6 @@ func TestCreateRoom_RepoError(t *testing.T) {
 	assert.Nil(t, room)
 }
 
-// ─── GetAllRooms ──────────────────────────────────────────────────────────────
-
 func TestGetAllRooms_Success(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

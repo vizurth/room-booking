@@ -27,20 +27,16 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/usecase"
 )
 
-// testServer держит httptest.Server и токены для тестов.
 type testServer struct {
 	server     *httptest.Server
 	adminToken string
 	userToken  string
 }
 
-// setupTestServer поднимает PostgreSQL в Docker, применяет миграции
-// и запускает реальный HTTP сервер через httptest.
 func setupTestServer(t *testing.T) *testServer {
 	t.Helper()
 	ctx := context.Background()
 
-	// Поднимаем PostgreSQL в Docker
 	container, err := tcpostgres.RunContainer(ctx,
 		testcontainers.WithImage("postgres:16-alpine"),
 		tcpostgres.WithDatabase("testdb"),
@@ -61,7 +57,6 @@ func setupTestServer(t *testing.T) *testServer {
 	connStr, err := container.ConnectionString(ctx, "sslmode=disable")
 	require.NoError(t, err)
 
-	// Парсим host и port из connStr для PostgresConfig
 	pgCfg := repository.PostgresConfig{
 		Host:            "localhost",
 		SSLMode:         "disable",
@@ -73,13 +68,11 @@ func setupTestServer(t *testing.T) *testServer {
 		Timeout:         10 * time.Second,
 	}
 
-	// Достаём host/port/user/pass/db из connStr
 	var host, port, user, pass, dbname string
 	_, err = fmt.Sscanf(connStr,
 		"postgres://%s:%s@%s/%s?",
 		&user, &pass, &host, &dbname)
 	if err != nil {
-		// Парсим напрямую через url
 		pgCfg.Host = "localhost"
 		pgCfg.Username = "test"
 		pgCfg.Password = "test"
@@ -107,7 +100,6 @@ func setupTestServer(t *testing.T) *testServer {
 		repos.Close()
 	})
 
-	// Собираем зависимости как в app.go
 	tokenManager := myjwt.NewTokenManager("test-secret", 24*time.Hour)
 	hasher := hash.NewBcryptHasher()
 	conferenceService := conference.NewMockConferenceService(0, time.Millisecond)
@@ -134,7 +126,6 @@ func setupTestServer(t *testing.T) *testServer {
 		ts.Close()
 	})
 
-	// Получаем токены через dummyLogin
 	adminToken := dummyLogin(t, ts.URL, "admin")
 	userToken := dummyLogin(t, ts.URL, "user")
 
@@ -183,8 +174,6 @@ func doE2ERequest(t *testing.T, ts *testServer, method, path, token string, body
 	return resp
 }
 
-// ─── E2E: создание переговорки → расписание → бронь ──────────────────────────
-
 func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	t.Parallel()
 	ts := setupTestServer(t)
@@ -205,8 +194,6 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	assert.NotEmpty(t, roomID)
 	t.Logf("Created room: %s", roomID)
 
-	// Шаг 2: admin создаёт расписание для переговорки
-	// Все дни недели 1-7, 09:00-18:00
 	resp = doE2ERequest(t, ts, http.MethodPost,
 		fmt.Sprintf("/rooms/%s/schedule/create", roomID),
 		ts.adminToken,
@@ -225,7 +212,6 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	assert.Equal(t, roomID, schedule["roomId"])
 	t.Logf("Created schedule for room: %s", roomID)
 
-	// Шаг 3: user получает список слотов
 	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
@@ -244,7 +230,6 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	slotID := slots[0].(map[string]any)["id"].(string)
 	t.Logf("Found %d slots, using slot: %s", len(slots), slotID)
 
-	// Шаг 4: user бронирует слот
 	resp = doE2ERequest(t, ts, http.MethodPost, "/bookings/create", ts.userToken, map[string]any{
 		"slotId": slotID,
 	})
@@ -261,7 +246,6 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	assert.Equal(t, "active", booking["status"])
 	t.Logf("Created booking: %s", bookingID)
 
-	// Шаг 5: проверяем что слот больше недоступен
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
 		fmt.Sprintf("/rooms/%s/slots/list?date=%s", roomID, tomorrow),
@@ -276,13 +260,10 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	assert.Equal(t, len(slots)-1, len(slotsAfter), "после бронирования слотов должно стать меньше на 1")
 }
 
-// ─── E2E: отмена брони ────────────────────────────────────────────────────────
-
 func TestE2E_CancelBooking(t *testing.T) {
 	t.Parallel()
 	ts := setupTestServer(t)
 
-	// Создаём комнату
 	resp := doE2ERequest(t, ts, http.MethodPost, "/rooms/create", ts.adminToken, map[string]any{
 		"name":     "Cancel Test Room",
 		"capacity": 5,
@@ -294,7 +275,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&roomResp))
 	roomID := roomResp["room"].(map[string]any)["id"].(string)
 
-	// Создаём расписание
 	resp = doE2ERequest(t, ts, http.MethodPost,
 		fmt.Sprintf("/rooms/%s/schedule/create", roomID),
 		ts.adminToken,
@@ -307,7 +287,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	defer resp.Body.Close()
 	require.Equal(t, http.StatusCreated, resp.StatusCode)
 
-	// Получаем слоты
 	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
@@ -324,7 +303,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	require.NotEmpty(t, slots)
 	slotID := slots[0].(map[string]any)["id"].(string)
 
-	// Бронируем слот
 	resp = doE2ERequest(t, ts, http.MethodPost, "/bookings/create", ts.userToken, map[string]any{
 		"slotId": slotID,
 	})
@@ -335,7 +313,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	require.NoError(t, json.NewDecoder(resp.Body).Decode(&bookingResp))
 	bookingID := bookingResp["booking"].(map[string]any)["id"].(string)
 
-	// Отменяем бронь
 	resp = doE2ERequest(t, ts,
 		http.MethodPost,
 		fmt.Sprintf("/bookings/%s/cancel", bookingID),
@@ -346,7 +323,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	t.Logf("Cancelled booking: %s", bookingID)
 
-	// Идемпотентность: повторная отмена тоже должна вернуть 200
 	resp = doE2ERequest(t, ts,
 		http.MethodPost,
 		fmt.Sprintf("/bookings/%s/cancel", bookingID),
@@ -357,7 +333,6 @@ func TestE2E_CancelBooking(t *testing.T) {
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
 	t.Log("Idempotent cancel: OK")
 
-	// Слот снова доступен
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
 		fmt.Sprintf("/rooms/%s/slots/list?date=%s", roomID, tomorrow),

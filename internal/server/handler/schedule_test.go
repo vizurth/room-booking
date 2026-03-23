@@ -62,7 +62,7 @@ func TestCreateSchedule_Success(t *testing.T) {
 
 	scheduleUc.EXPECT().
 		CreateSchedule(mock.Anything, roomId1,
-			[]time.Weekday{time.Monday, time.Wednesday}, // days 2,4 → Weekday(1), Weekday(3)
+			[]time.Weekday{time.Monday, time.Wednesday},
 			"09:00", "18:00",
 		).
 		Return(&domain.Schedule{
@@ -229,7 +229,6 @@ func TestCreateSchedule_SlotGenerationError_StillReturns201(t *testing.T) {
 			EndTime:    time.Date(0, time.January, 1, 18, 0, 0, 0, time.UTC),
 		}, nil)
 
-	// Генерация слотов упала — но расписание всё равно создано, возвращаем 201
 	slotUc.EXPECT().
 		GenerateSlotsForRoom(mock.Anything, roomId1, 14).
 		Return(errors.New("slot generation failed"))

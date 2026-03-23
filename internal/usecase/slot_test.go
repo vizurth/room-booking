@@ -95,12 +95,9 @@ func TestGetAvailableSlots_EmptyResult(t *testing.T) {
 	slots, err := uc.GetAvailableSlots(ctx, roomId1, date)
 
 	require.NoError(t, err)
-	// Должен вернуть пустой слайс, не nil
 	assert.NotNil(t, slots)
 	assert.Len(t, slots, 0)
 }
-
-// ─── CancelSlot ───────────────────────────────────────────────────────────────
 
 func TestCancelSlot_EmptyIds(t *testing.T) {
 	t.Parallel()
@@ -184,8 +181,6 @@ func TestCancelSlot_Success(t *testing.T) {
 	assert.False(t, slot.IsAvailable)
 }
 
-// ─── GenerateSlots ────────────────────────────────────────────────────────────
-
 func TestGenerateSlots_NoSchedules(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -253,8 +248,6 @@ func TestGenerateSlots_CreatesSlots(t *testing.T) {
 
 	require.NoError(t, err)
 }
-
-// ─── GenerateSlotsForRoom ─────────────────────────────────────────────────────
 
 func TestGenerateSlotsForRoom_NoSchedule(t *testing.T) {
 	t.Parallel()

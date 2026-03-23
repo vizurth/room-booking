@@ -13,8 +13,6 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
-// ─── Register ─────────────────────────────────────────────────────────────────
-
 func TestRegister_Success(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -204,8 +202,6 @@ func TestLogin_TokenGenerationError(t *testing.T) {
 	require.Error(t, err)
 	assert.Empty(t, token)
 }
-
-// ─── DummyLogin ───────────────────────────────────────────────────────────────
 
 func TestDummyLogin_InvalidRole(t *testing.T) {
 	t.Parallel()

@@ -21,7 +21,6 @@ const (
 	userId1 = "user-1"
 )
 
-// newTrm возвращает мок TxManager который просто вызывает fn без транзакции.
 func newTrm(t *testing.T) *mocks.MockTxManager {
 	t.Helper()
 	m := mocks.NewMockTxManager(t)
@@ -34,8 +33,6 @@ func newTrm(t *testing.T) *mocks.MockTxManager {
 
 	return m
 }
-
-// ─── CreateBooking ────────────────────────────────────────────────────────────
 
 func TestCreateBooking_EmptySlotId(t *testing.T) {
 	t.Parallel()
@@ -323,7 +320,6 @@ func TestCancelBooking_AlreadyCancelled_Idempotent(t *testing.T) {
 		GetByID(ctx, "booking-1").
 		Return(booking, nil)
 
-	// bookingRepo.Update и slotRepo.Update НЕ должны вызываться — идемпотентность
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
 	err := uc.CancelBooking(ctx, userId1, "booking-1")
 
@@ -375,8 +371,6 @@ func TestCancelBooking_Success(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// ─── GetMyBookings ────────────────────────────────────────────────────────────
-
 func TestGetMyBookings_OnlyFutureBookings(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -418,8 +412,6 @@ func TestGetMyBookings_ReturnsEmptySlice(t *testing.T) {
 	assert.Len(t, bookings, 0)
 }
 
-// ─── GetAllBookings ───────────────────────────────────────────────────────────
-
 func TestGetAllBookings_Success(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -449,7 +441,6 @@ func TestGetAllBookings_DefaultLimit(t *testing.T) {
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
-	// limit=0 → usecase подставляет дефолт 10
 	bookingRepo.EXPECT().
 		GetAll(ctx, 10, 0).
 		Return([]*domain.Booking{}, nil)
@@ -478,8 +469,6 @@ func TestGetAllBookings_RepoError(t *testing.T) {
 	require.Error(t, err)
 	assert.Nil(t, bookings)
 }
-
-// ─── GetTotalCount ────────────────────────────────────────────────────────────
 
 func TestGetTotalCount_Success(t *testing.T) {
 	t.Parallel()

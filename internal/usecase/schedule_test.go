@@ -14,8 +14,6 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
-// ─── CreateSchedule ───────────────────────────────────────────────────────────
-
 func TestCreateSchedule_Success(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

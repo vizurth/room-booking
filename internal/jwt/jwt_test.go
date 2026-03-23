@@ -95,9 +95,6 @@ func TestParseToken_ExpiredToken(t *testing.T) {
 	require.Error(t, err)
 }
 
-// TestParseToken_WrongSigningMethod покрывает ветку проверки алгоритма подписи.
-// Создаём токен вручную с SigningMethodNone — ParseToken должен вернуть ошибку
-// на проверке `token.Method.(*jwt.SigningMethodHMAC)`.
 func TestParseToken_WrongSigningMethod(t *testing.T) {
 	t.Parallel()
 	claims := gojwt.RegisteredClaims{}

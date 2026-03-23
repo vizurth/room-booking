@@ -244,8 +244,6 @@ func TestCreateRoom_ErrInvalidCapacity(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	// В текущей реализации хендлера нет c.JSON для ErrInvalidCapacity —
-	// gin отдаёт 200 с пустым телом. После фикса хендлера замени на StatusBadRequest.
 	assert.Equal(t, http.StatusOK, w.Code)
 }
 

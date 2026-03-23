@@ -19,8 +19,6 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
-// newSlotRouter создаёт тестовый роутер.
-// AuthMiddleware требует валидный JWT — передаём реальный TokenManager с тестовым секретом.
 func newSlotRouter(uc *mocks.MockSlotUseCase) (*gin.Engine, string) {
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 	token, _ := manager.GenerateToken("user-uuid", "user")
@@ -40,8 +38,6 @@ func doAuthRequest(r *gin.Engine, method, path, token string) *httptest.Response
 
 	return w
 }
-
-// ─── GetAvailableSlots ────────────────────────────────────────────────────────
 
 func TestGetAvailableSlots_Success(t *testing.T) {
 	t.Parallel()

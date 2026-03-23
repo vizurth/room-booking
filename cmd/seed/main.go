@@ -12,14 +12,12 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/internal/repository"
 )
 
-// adminUserID и userUserID — фиксированные UUID для dummyLogin (как в ТЗ).
-// Должны совпадать с теми, что возвращает /dummyLogin хендлер.
 const (
 	adminUserID = "00000000-0000-0000-0000-000000000001"
 	userUserID  = "00000000-0000-0000-0000-000000000002"
 
 	slotDuration = 30 * time.Minute
-	horizonDays  = 30 // генерируем слоты на N дней вперёд
+	horizonDays  = 30
 )
 
 func main() {
@@ -30,7 +28,7 @@ func main() {
 		log.Fatalf("failed to load config: %v", err)
 	}
 
-	cfg.Postgres.Host = "localhost" // Переопределяем хост для локального запуска
+	cfg.Postgres.Host = "localhost"
 
 	pool, err := repository.NewPool(ctx, cfg.Postgres)
 	if err != nil {
@@ -150,7 +148,6 @@ func seedSchedules(ctx context.Context, pool *pgxpool.Pool) error {
 		return fmt.Errorf("rooms rows: %w", err)
 	}
 
-	// Рабочая неделя: пн(1)–пт(5) в нотации Go time.Weekday
 	workdays := []int16{1, 2, 3, 4, 5}
 
 	inserted := 0

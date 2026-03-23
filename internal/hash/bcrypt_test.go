@@ -29,7 +29,6 @@ func TestHashPassword_DifferentHashes(t *testing.T) {
 	hash2, err := h.HashPassword("mypassword")
 	require.NoError(t, err)
 
-	// bcrypt генерирует разные хеши для одного пароля (разная соль)
 	assert.NotEqual(t, hash1, hash2)
 }
 
@@ -73,11 +72,9 @@ func TestHash_And_Compare_Consistency(t *testing.T) {
 	t.Parallel()
 	h := hash.NewBcryptHasher()
 
-	// Hash и HashPassword — одно и то же
 	hashed, err := h.Hash("testpass")
 	require.NoError(t, err)
 
-	// Compare и CompareHashAndPassword — одно и то же
 	err = h.Compare(hashed, "testpass")
 	require.NoError(t, err)
 

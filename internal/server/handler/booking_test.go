@@ -36,8 +36,6 @@ func newBookingRouter(uc *mocks.MockBookingUseCase, role string) (*gin.Engine, s
 	return r, token
 }
 
-// ─── CreateBooking ────────────────────────────────────────────────────────────
-
 func TestCreateBooking_HandlerSuccess(t *testing.T) {
 	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
@@ -160,8 +158,6 @@ func TestCreateBooking_InternalError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
-// ─── ListUserBookings ─────────────────────────────────────────────────────────
-
 func TestListUserBookings_Success(t *testing.T) {
 	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
@@ -225,7 +221,6 @@ func TestListUserBookings_Pagination(t *testing.T) {
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
-	// page=2, pageSize=10 → offset=10
 	uc.EXPECT().
 		GetAllBookings(mock.Anything, 10, 10).
 		Return([]*domain.Booking{}, nil)
@@ -246,8 +241,6 @@ func TestListUserBookings_Pagination(t *testing.T) {
 	pagination := resp["pagination"].(map[string]any)
 	assert.Equal(t, float64(15), pagination["total"])
 }
-
-// ─── ListMyBookings ───────────────────────────────────────────────────────────
 
 func TestListMyBookings_Success(t *testing.T) {
 	t.Parallel()
@@ -302,8 +295,6 @@ func TestListMyBookings_InternalError(t *testing.T) {
 
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
-
-// ─── CancelBooking ────────────────────────────────────────────────────────────
 
 func TestCancelBooking_HandlerSuccess(t *testing.T) {
 	t.Parallel()

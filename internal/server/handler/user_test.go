@@ -22,7 +22,6 @@ func init() {
 	gin.SetMode(gin.TestMode)
 }
 
-// newUserRouter создаёт тестовый роутер с хендлером пользователей.
 func newUserRouter(uc *mocks.MockUserUseCase) *gin.Engine {
 	r := gin.New()
 	h := handler.NewUserHandler(uc)
@@ -31,7 +30,6 @@ func newUserRouter(uc *mocks.MockUserUseCase) *gin.Engine {
 	return r
 }
 
-// doRequest выполняет HTTP-запрос и возвращает recorder.
 func doRequest(r *gin.Engine, method, path string, body any) *httptest.ResponseRecorder {
 	var buf bytes.Buffer
 	if body != nil {
@@ -229,8 +227,6 @@ func TestLogin_InvalidJSON(t *testing.T) {
 
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
-
-// ─── DummyLogin ───────────────────────────────────────────────────────────────
 
 func TestDummyLogin_Success_User(t *testing.T) {
 	t.Parallel()
