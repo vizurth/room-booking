@@ -107,6 +107,7 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 			log.Error(c, "failed to create schedule:", zap.String("roomId", roomID), zap.Error(err))
 			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
+
 		return
 	}
 

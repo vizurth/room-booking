@@ -61,7 +61,7 @@ func (s *scheduleRepository) GetByRoomId(ctx context.Context, roomId string) (*d
 
 	var schedule domain.Schedule
 	var daysFromDB []int
-	if err := row.Scan(&schedule.Id, &schedule.RoomId, daysFromDB, &schedule.StartTime, &schedule.EndTime); err != nil {
+	if err := row.Scan(&schedule.Id, &schedule.RoomId, &daysFromDB, &schedule.StartTime, &schedule.EndTime); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, domain.ErrScheduleNotFound
 		}
