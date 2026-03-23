@@ -14,6 +14,13 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
+const (
+	slotId1 = "slot-1"
+	roomId1 = "room-1"
+
+	userId1 = "user-1"
+)
+
 // newTrm возвращает мок TxManager который просто вызывает fn без транзакции.
 func newTrm(t *testing.T) *mocks.MockTxManager {
 	t.Helper()
@@ -24,18 +31,20 @@ func newTrm(t *testing.T) *mocks.MockTxManager {
 			return fn(ctx)
 		}).
 		Maybe()
+
 	return m
 }
 
 // ─── CreateBooking ────────────────────────────────────────────────────────────
 
 func TestCreateBooking_EmptySlotId(t *testing.T) {
+	t.Parallel()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	booking, err := uc.CreateBooking(context.Background(), "user-1", "")
+	booking, err := uc.CreateBooking(context.Background(), userId1, "")
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrSlotIdRequired))
@@ -43,42 +52,44 @@ func TestCreateBooking_EmptySlotId(t *testing.T) {
 }
 
 func TestCreateBooking_SlotNotFound(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(nil, domain.ErrSlotNotFound)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	booking, err := uc.CreateBooking(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBooking(ctx, userId1, slotId1)
 
 	require.Error(t, err)
 	assert.Nil(t, booking)
 }
 
 func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		StartTime:   time.Now().UTC().Add(2 * time.Hour),
 		EndTime:     time.Now().UTC().Add(150 * time.Minute),
 		IsAvailable: false,
 	}
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	booking, err := uc.CreateBooking(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBooking(ctx, userId1, slotId1)
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrSlotAlreadyBooked))
@@ -86,25 +97,26 @@ func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
 }
 
 func TestCreateBooking_SlotInPast(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		StartTime:   time.Now().UTC().Add(-2 * time.Hour),
 		EndTime:     time.Now().UTC().Add(-90 * time.Minute),
 		IsAvailable: true,
 	}
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	booking, err := uc.CreateBooking(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBooking(ctx, userId1, slotId1)
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrSlotInPast))
@@ -112,52 +124,52 @@ func TestCreateBooking_SlotInPast(t *testing.T) {
 }
 
 func TestCreateBooking_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		StartTime:   time.Now().UTC().Add(2 * time.Hour),
 		EndTime:     time.Now().UTC().Add(150 * time.Minute),
 		IsAvailable: true,
 	}
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	slotRepo.EXPECT().
 		Update(ctx, mock.MatchedBy(func(s *domain.Slot) bool {
-			return s.Id == "slot-1" && !s.IsAvailable
+			return s.Id == slotId1 && !s.IsAvailable
 		})).
 		Return(nil)
 
 	bookingRepo.EXPECT().
 		Create(ctx, mock.MatchedBy(func(b *domain.Booking) bool {
-			return b.SlotId == "slot-1" &&
-				b.UserId == "user-1" &&
+			return b.SlotId == slotId1 &&
+				b.UserId == userId1 &&
 				b.Status == domain.BookingStatusActive &&
 				b.ConferenceLink == ""
 		})).
 		Return(nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	booking, err := uc.CreateBooking(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBooking(ctx, userId1, slotId1)
 
 	require.NoError(t, err)
 	assert.NotNil(t, booking)
-	assert.Equal(t, "slot-1", booking.SlotId)
-	assert.Equal(t, "user-1", booking.UserId)
+	assert.Equal(t, slotId1, booking.SlotId)
+	assert.Equal(t, userId1, booking.UserId)
 	assert.Equal(t, domain.BookingStatusActive, booking.Status)
 	assert.Empty(t, booking.ConferenceLink)
 }
 
-// ─── CreateBookingWithConference ──────────────────────────────────────────────
-
 func TestCreateBookingWithConference_ServiceUnavailable(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -165,15 +177,15 @@ func TestCreateBookingWithConference_ServiceUnavailable(t *testing.T) {
 	conferenceService := mocks.NewMockConferenceService(t)
 
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		StartTime:   time.Now().UTC().Add(2 * time.Hour),
 		EndTime:     time.Now().UTC().Add(150 * time.Minute),
 		IsAvailable: true,
 	}
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	slotRepo.EXPECT().
@@ -187,13 +199,14 @@ func TestCreateBookingWithConference_ServiceUnavailable(t *testing.T) {
 		Return("", domain.ErrConferenceServiceInvalid)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, conferenceService)
-	booking, err := uc.CreateBookingWithConference(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBookingWithConference(ctx, userId1, slotId1)
 
 	require.Error(t, err)
 	assert.Nil(t, booking)
 }
 
 func TestCreateBookingWithConference_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -201,15 +214,15 @@ func TestCreateBookingWithConference_Success(t *testing.T) {
 	conferenceService := mocks.NewMockConferenceService(t)
 
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		StartTime:   time.Now().UTC().Add(2 * time.Hour),
 		EndTime:     time.Now().UTC().Add(150 * time.Minute),
 		IsAvailable: true,
 	}
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	slotRepo.EXPECT().
@@ -224,33 +237,33 @@ func TestCreateBookingWithConference_Success(t *testing.T) {
 
 	bookingRepo.EXPECT().
 		Create(ctx, mock.MatchedBy(func(b *domain.Booking) bool {
-			return b.SlotId == "slot-1" &&
+			return b.SlotId == slotId1 &&
 				b.ConferenceLink == "https://meet.example.com/conf-abc"
 		})).
 		Return(nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, conferenceService)
-	booking, err := uc.CreateBookingWithConference(ctx, "user-1", "slot-1")
+	booking, err := uc.CreateBookingWithConference(ctx, userId1, slotId1)
 
 	require.NoError(t, err)
 	assert.Equal(t, "https://meet.example.com/conf-abc", booking.ConferenceLink)
 }
 
-// ─── CancelBooking ────────────────────────────────────────────────────────────
-
 func TestCancelBooking_EmptyBookingId(t *testing.T) {
+	t.Parallel()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	err := uc.CancelBooking(context.Background(), "user-1", "")
+	err := uc.CancelBooking(context.Background(), userId1, "")
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrBookingIdRequired))
 }
 
 func TestCancelBooking_BookingNotFound(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -261,13 +274,14 @@ func TestCancelBooking_BookingNotFound(t *testing.T) {
 		Return(nil, domain.ErrBookingNotFound)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	err := uc.CancelBooking(ctx, "user-1", "booking-1")
+	err := uc.CancelBooking(ctx, userId1, "booking-1")
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrBookingNotFound))
 }
 
 func TestCancelBooking_Forbidden(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -275,7 +289,7 @@ func TestCancelBooking_Forbidden(t *testing.T) {
 
 	booking := &domain.Booking{
 		Id:     "booking-1",
-		SlotId: "slot-1",
+		SlotId: slotId1,
 		UserId: "other-user",
 		Status: domain.BookingStatusActive,
 	}
@@ -285,13 +299,14 @@ func TestCancelBooking_Forbidden(t *testing.T) {
 		Return(booking, nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	err := uc.CancelBooking(ctx, "user-1", "booking-1")
+	err := uc.CancelBooking(ctx, userId1, "booking-1")
 
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, domain.ErrForbidden))
 }
 
 func TestCancelBooking_AlreadyCancelled_Idempotent(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -299,8 +314,8 @@ func TestCancelBooking_AlreadyCancelled_Idempotent(t *testing.T) {
 
 	booking := &domain.Booking{
 		Id:     "booking-1",
-		SlotId: "slot-1",
-		UserId: "user-1",
+		SlotId: slotId1,
+		UserId: userId1,
 		Status: domain.BookingStatusCanceled,
 	}
 
@@ -310,12 +325,13 @@ func TestCancelBooking_AlreadyCancelled_Idempotent(t *testing.T) {
 
 	// bookingRepo.Update и slotRepo.Update НЕ должны вызываться — идемпотентность
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	err := uc.CancelBooking(ctx, "user-1", "booking-1")
+	err := uc.CancelBooking(ctx, userId1, "booking-1")
 
 	require.NoError(t, err)
 }
 
 func TestCancelBooking_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -323,13 +339,13 @@ func TestCancelBooking_Success(t *testing.T) {
 
 	booking := &domain.Booking{
 		Id:     "booking-1",
-		SlotId: "slot-1",
-		UserId: "user-1",
+		SlotId: slotId1,
+		UserId: userId1,
 		Status: domain.BookingStatusActive,
 	}
 	slot := &domain.Slot{
-		Id:          "slot-1",
-		RoomId:      "room-1",
+		Id:          slotId1,
+		RoomId:      roomId1,
 		IsAvailable: false,
 	}
 
@@ -344,7 +360,7 @@ func TestCancelBooking_Success(t *testing.T) {
 		Return(nil)
 
 	slotRepo.EXPECT().
-		GetById(ctx, "slot-1").
+		GetById(ctx, slotId1).
 		Return(slot, nil)
 
 	slotRepo.EXPECT().
@@ -354,7 +370,7 @@ func TestCancelBooking_Success(t *testing.T) {
 		Return(nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	err := uc.CancelBooking(ctx, "user-1", "booking-1")
+	err := uc.CancelBooking(ctx, userId1, "booking-1")
 
 	require.NoError(t, err)
 }
@@ -362,38 +378,40 @@ func TestCancelBooking_Success(t *testing.T) {
 // ─── GetMyBookings ────────────────────────────────────────────────────────────
 
 func TestGetMyBookings_OnlyFutureBookings(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	expectedBookings := []*domain.Booking{
-		{Id: "booking-1", UserId: "user-1", Status: domain.BookingStatusActive},
+		{Id: "booking-1", UserId: userId1, Status: domain.BookingStatusActive},
 	}
 
 	bookingRepo.EXPECT().
-		GetFutureByUserID(ctx, "user-1", mock.AnythingOfType("time.Time")).
+		GetFutureByUserID(ctx, userId1, mock.AnythingOfType("time.Time")).
 		Return(expectedBookings, nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	bookings, err := uc.GetMyBookings(ctx, "user-1")
+	bookings, err := uc.GetMyBookings(ctx, userId1)
 
 	require.NoError(t, err)
 	assert.Len(t, bookings, 1)
 }
 
 func TestGetMyBookings_ReturnsEmptySlice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
 	trm := newTrm(t)
 
 	bookingRepo.EXPECT().
-		GetFutureByUserID(ctx, "user-1", mock.AnythingOfType("time.Time")).
+		GetFutureByUserID(ctx, userId1, mock.AnythingOfType("time.Time")).
 		Return(nil, nil)
 
 	uc := usecase.NewBookingUseCase(bookingRepo, slotRepo, trm, nil)
-	bookings, err := uc.GetMyBookings(ctx, "user-1")
+	bookings, err := uc.GetMyBookings(ctx, userId1)
 
 	require.NoError(t, err)
 	assert.NotNil(t, bookings)
@@ -403,6 +421,7 @@ func TestGetMyBookings_ReturnsEmptySlice(t *testing.T) {
 // ─── GetAllBookings ───────────────────────────────────────────────────────────
 
 func TestGetAllBookings_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -424,6 +443,7 @@ func TestGetAllBookings_Success(t *testing.T) {
 }
 
 func TestGetAllBookings_DefaultLimit(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -442,6 +462,7 @@ func TestGetAllBookings_DefaultLimit(t *testing.T) {
 }
 
 func TestGetAllBookings_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -461,6 +482,7 @@ func TestGetAllBookings_RepoError(t *testing.T) {
 // ─── GetTotalCount ────────────────────────────────────────────────────────────
 
 func TestGetTotalCount_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)
@@ -478,6 +500,7 @@ func TestGetTotalCount_Success(t *testing.T) {
 }
 
 func TestGetTotalCount_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	bookingRepo := mocks.NewMockBookingRepository(t)
 	slotRepo := mocks.NewMockSlotRepository(t)

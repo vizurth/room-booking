@@ -94,6 +94,7 @@ func seedUsers(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	log.Printf("seeded %d users", len(users))
+
 	return nil
 }
 
@@ -124,6 +125,7 @@ func seedRooms(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	log.Printf("seeded %d rooms", len(rooms))
+
 	return nil
 }
 
@@ -165,6 +167,7 @@ func seedSchedules(ctx context.Context, pool *pgxpool.Pool) error {
 	}
 
 	log.Printf("seeded %d schedules", inserted)
+
 	return nil
 }
 
@@ -217,13 +220,14 @@ func seedSlots(ctx context.Context, pool *pgxpool.Pool) error {
 			slots := buildDaySlots(s.roomID, day, s.startTime, s.endTime)
 			if err = insertSlots(ctx, pool, slots); err != nil {
 				return fmt.Errorf("insert slots for room %s day %s: %w",
-					s.roomID, day.Format("2006-01-02"), err)
+					s.roomID, day.Format(time.DateOnly), err)
 			}
 			totalSlots += len(slots)
 		}
 	}
 
 	log.Printf("seeded %d slots total", totalSlots)
+
 	return nil
 }
 

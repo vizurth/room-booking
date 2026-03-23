@@ -45,6 +45,7 @@ func New() (*Config, error) {
 		for _, path := range candidates {
 			if _, err := os.Stat(path); err == nil {
 				configPath = path
+
 				break
 			}
 		}
@@ -64,7 +65,7 @@ func New() (*Config, error) {
 
 	if !yamlFound {
 		if cfg.Server.Host == "" && cfg.Server.Port == "" && cfg.Postgres.Host == "" {
-			return nil, fmt.Errorf("config not found in file or env: set CONFIG_PATH, create config.yaml or set all required env vars")
+			return nil, errors.New("config not found in file or env: set CONFIG_PATH, create config.yaml or set all required env vars")
 		}
 	}
 

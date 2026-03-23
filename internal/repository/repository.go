@@ -113,6 +113,7 @@ func Migrate(ctx context.Context, cfg PostgresConfig) error {
 					return fmt.Errorf("failed to get absolute path for migrations: %w", err)
 				}
 				log.Info(ctx, "found migrations directory", zap.String("path", migrationPath))
+
 				break
 			}
 		}
@@ -129,11 +130,14 @@ func Migrate(ctx context.Context, cfg PostgresConfig) error {
 	if err != nil {
 		if errors.Is(err, migrate.ErrNoChange) {
 			log.Info(ctx, "no new migrations to apply")
+
 			return nil
 		}
+
 		return fmt.Errorf("failed to run migrations: %w", err)
 	}
 
 	log.Info(ctx, "migrated successfully")
+
 	return nil
 }

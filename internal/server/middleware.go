@@ -89,6 +89,7 @@ func errorResp(code, message string) gin.H {
 
 func RequestContext(ctx context.Context, log *logger.Logger) gin.HandlerFunc {
 	log.Info(ctx, "request context middleware initialized")
+
 	return func(c *gin.Context) {
 		rid := uuid.NewString()
 		logCtx := logger.WithRequestID(c.Request.Context(), rid)

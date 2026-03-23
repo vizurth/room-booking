@@ -1,3 +1,4 @@
+//nolint:noctx
 package handler_test
 
 import (
@@ -26,6 +27,7 @@ func newUserRouter(uc *mocks.MockUserUseCase) *gin.Engine {
 	r := gin.New()
 	h := handler.NewUserHandler(uc)
 	h.RegisterRoutes(r)
+
 	return r
 }
 
@@ -39,12 +41,12 @@ func doRequest(r *gin.Engine, method, path string, body any) *httptest.ResponseR
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
+
 	return w
 }
 
-// ─── Register ─────────────────────────────────────────────────────────────────
-
 func TestRegister_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -71,6 +73,7 @@ func TestRegister_Success(t *testing.T) {
 }
 
 func TestRegister_InvalidJSON(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -83,6 +86,7 @@ func TestRegister_InvalidJSON(t *testing.T) {
 }
 
 func TestRegister_EmptyEmail(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -96,6 +100,7 @@ func TestRegister_EmptyEmail(t *testing.T) {
 }
 
 func TestRegister_InvalidRole(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -109,6 +114,7 @@ func TestRegister_InvalidRole(t *testing.T) {
 }
 
 func TestRegister_UserAlreadyExists(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -126,6 +132,7 @@ func TestRegister_UserAlreadyExists(t *testing.T) {
 }
 
 func TestRegister_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -142,9 +149,8 @@ func TestRegister_InternalError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
-// ─── Login ────────────────────────────────────────────────────────────────────
-
 func TestLogin_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -165,6 +171,7 @@ func TestLogin_Success(t *testing.T) {
 }
 
 func TestLogin_EmptyCredentials(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -177,6 +184,7 @@ func TestLogin_EmptyCredentials(t *testing.T) {
 }
 
 func TestLogin_UserNotFound(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -193,6 +201,7 @@ func TestLogin_UserNotFound(t *testing.T) {
 }
 
 func TestLogin_WrongPassword(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -209,6 +218,7 @@ func TestLogin_WrongPassword(t *testing.T) {
 }
 
 func TestLogin_InvalidJSON(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -223,6 +233,7 @@ func TestLogin_InvalidJSON(t *testing.T) {
 // ─── DummyLogin ───────────────────────────────────────────────────────────────
 
 func TestDummyLogin_Success_User(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -242,6 +253,7 @@ func TestDummyLogin_Success_User(t *testing.T) {
 }
 
 func TestDummyLogin_Success_Admin(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().
@@ -257,6 +269,7 @@ func TestDummyLogin_Success_Admin(t *testing.T) {
 }
 
 func TestDummyLogin_InvalidRole(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -268,6 +281,7 @@ func TestDummyLogin_InvalidRole(t *testing.T) {
 }
 
 func TestDummyLogin_InvalidJSON(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 	r := newUserRouter(uc)
 
@@ -280,6 +294,7 @@ func TestDummyLogin_InvalidJSON(t *testing.T) {
 }
 
 func TestDummyLogin_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
 
 	uc.EXPECT().

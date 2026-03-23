@@ -13,9 +13,8 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
-// ─── CreateRoom ───────────────────────────────────────────────────────────────
-
 func TestCreateRoom_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
@@ -39,6 +38,7 @@ func TestCreateRoom_Success(t *testing.T) {
 }
 
 func TestCreateRoom_InvalidName(t *testing.T) {
+	t.Parallel()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
 	uc := usecase.NewRoomUseCase(roomRepo)
@@ -50,6 +50,7 @@ func TestCreateRoom_InvalidName(t *testing.T) {
 }
 
 func TestCreateRoom_InvalidCapacity(t *testing.T) {
+	t.Parallel()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
 	uc := usecase.NewRoomUseCase(roomRepo)
@@ -61,6 +62,7 @@ func TestCreateRoom_InvalidCapacity(t *testing.T) {
 }
 
 func TestCreateRoom_NegativeCapacity(t *testing.T) {
+	t.Parallel()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
 	uc := usecase.NewRoomUseCase(roomRepo)
@@ -72,6 +74,7 @@ func TestCreateRoom_NegativeCapacity(t *testing.T) {
 }
 
 func TestCreateRoom_AlreadyExists(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
@@ -88,6 +91,7 @@ func TestCreateRoom_AlreadyExists(t *testing.T) {
 }
 
 func TestCreateRoom_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
@@ -105,11 +109,12 @@ func TestCreateRoom_RepoError(t *testing.T) {
 // ─── GetAllRooms ──────────────────────────────────────────────────────────────
 
 func TestGetAllRooms_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
 	expected := []*domain.Room{
-		{Id: "room-1", Name: "Loft", Capacity: 4},
+		{Id: roomId1, Name: "Loft", Capacity: 4},
 		{Id: "room-2", Name: "Panorama", Capacity: 10},
 	}
 
@@ -126,6 +131,7 @@ func TestGetAllRooms_Success(t *testing.T) {
 }
 
 func TestGetAllRooms_ReturnsEmptySlice(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 
@@ -142,6 +148,7 @@ func TestGetAllRooms_ReturnsEmptySlice(t *testing.T) {
 }
 
 func TestGetAllRooms_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	roomRepo := mocks.NewMockRoomRepository(t)
 

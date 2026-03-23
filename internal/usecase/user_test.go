@@ -16,6 +16,7 @@ import (
 // ─── Register ─────────────────────────────────────────────────────────────────
 
 func TestRegister_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -44,6 +45,7 @@ func TestRegister_Success(t *testing.T) {
 }
 
 func TestRegister_HashError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -62,6 +64,7 @@ func TestRegister_HashError(t *testing.T) {
 }
 
 func TestRegister_UserAlreadyExists(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -84,9 +87,8 @@ func TestRegister_UserAlreadyExists(t *testing.T) {
 	assert.Nil(t, user)
 }
 
-// ─── Login ────────────────────────────────────────────────────────────────────
-
 func TestLogin_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -120,6 +122,7 @@ func TestLogin_Success(t *testing.T) {
 }
 
 func TestLogin_UserNotFound(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -139,6 +142,7 @@ func TestLogin_UserNotFound(t *testing.T) {
 }
 
 func TestLogin_WrongPassword(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -168,6 +172,7 @@ func TestLogin_WrongPassword(t *testing.T) {
 }
 
 func TestLogin_TokenGenerationError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -203,6 +208,7 @@ func TestLogin_TokenGenerationError(t *testing.T) {
 // ─── DummyLogin ───────────────────────────────────────────────────────────────
 
 func TestDummyLogin_InvalidRole(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -218,6 +224,7 @@ func TestDummyLogin_InvalidRole(t *testing.T) {
 }
 
 func TestDummyLogin_UserExists(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -246,6 +253,7 @@ func TestDummyLogin_UserExists(t *testing.T) {
 }
 
 func TestDummyLogin_UserNotExistsCreatesNew(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)
@@ -274,6 +282,7 @@ func TestDummyLogin_UserNotExistsCreatesNew(t *testing.T) {
 }
 
 func TestDummyLogin_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 
 	userRepo := mocks.NewMockUserRepository(t)

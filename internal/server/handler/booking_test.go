@@ -1,3 +1,4 @@
+//nolint:noctx
 package handler_test
 
 import (
@@ -19,6 +20,11 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
+const (
+	slotId1 = "slot-1"
+	roomId1 = "room-1"
+)
+
 func newBookingRouter(uc *mocks.MockBookingUseCase, role string) (*gin.Engine, string) {
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 	token, _ := manager.GenerateToken("user-uuid", role)
@@ -26,27 +32,29 @@ func newBookingRouter(uc *mocks.MockBookingUseCase, role string) (*gin.Engine, s
 	r := gin.New()
 	h := handler.NewBookingHandler(uc, manager)
 	h.RegisterRoutes(r)
+
 	return r, token
 }
 
 // ─── CreateBooking ────────────────────────────────────────────────────────────
 
 func TestCreateBooking_HandlerSuccess(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
 	uc.EXPECT().
-		CreateBookingWithConference(mock.Anything, "user-uuid", "slot-1").
+		CreateBookingWithConference(mock.Anything, "user-uuid", slotId1).
 		Return(&domain.Booking{
 			Id:        "booking-1",
-			SlotId:    "slot-1",
+			SlotId:    slotId1,
 			UserId:    "user-uuid",
 			Status:    domain.BookingStatusActive,
 			CreatedAt: time.Now().UTC(),
 		}, nil)
 
 	var buf bytes.Buffer
-	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": "slot-1"})
+	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": slotId1})
 	req := httptest.NewRequest(http.MethodPost, "/bookings/create", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -58,15 +66,16 @@ func TestCreateBooking_HandlerSuccess(t *testing.T) {
 	var resp map[string]any
 	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
 	booking := resp["booking"].(map[string]any)
-	assert.Equal(t, "slot-1", booking["slotId"])
+	assert.Equal(t, slotId1, booking["slotId"])
 }
 
 func TestCreateBooking_ForbiddenForAdmin(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
 	var buf bytes.Buffer
-	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": "slot-1"})
+	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": slotId1})
 	req := httptest.NewRequest(http.MethodPost, "/bookings/create", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -77,6 +86,7 @@ func TestCreateBooking_ForbiddenForAdmin(t *testing.T) {
 }
 
 func TestCreateBooking_InvalidJSON(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -90,6 +100,7 @@ func TestCreateBooking_InvalidJSON(t *testing.T) {
 }
 
 func TestCreateBooking_EmptySlotId(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -105,15 +116,16 @@ func TestCreateBooking_EmptySlotId(t *testing.T) {
 }
 
 func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
 	uc.EXPECT().
-		CreateBookingWithConference(mock.Anything, "user-uuid", "slot-1").
+		CreateBookingWithConference(mock.Anything, "user-uuid", slotId1).
 		Return(nil, domain.ErrSlotAlreadyBooked)
 
 	var buf bytes.Buffer
-	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": "slot-1"})
+	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": slotId1})
 	req := httptest.NewRequest(http.MethodPost, "/bookings/create", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -129,15 +141,16 @@ func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
 }
 
 func TestCreateBooking_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
 	uc.EXPECT().
-		CreateBookingWithConference(mock.Anything, "user-uuid", "slot-1").
+		CreateBookingWithConference(mock.Anything, "user-uuid", slotId1).
 		Return(nil, errors.New("db error"))
 
 	var buf bytes.Buffer
-	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": "slot-1"})
+	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": slotId1})
 	req := httptest.NewRequest(http.MethodPost, "/bookings/create", &buf)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -150,13 +163,14 @@ func TestCreateBooking_InternalError(t *testing.T) {
 // ─── ListUserBookings ─────────────────────────────────────────────────────────
 
 func TestListUserBookings_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
 	uc.EXPECT().
 		GetAllBookings(mock.Anything, 20, 0).
 		Return([]*domain.Booking{
-			{Id: "b-1", SlotId: "slot-1", UserId: "user-uuid", Status: domain.BookingStatusActive},
+			{Id: "b-1", SlotId: slotId1, UserId: "user-uuid", Status: domain.BookingStatusActive},
 		}, nil)
 
 	uc.EXPECT().
@@ -177,6 +191,7 @@ func TestListUserBookings_Success(t *testing.T) {
 }
 
 func TestListUserBookings_ForbiddenForUser(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -189,6 +204,7 @@ func TestListUserBookings_ForbiddenForUser(t *testing.T) {
 }
 
 func TestListUserBookings_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
@@ -205,6 +221,7 @@ func TestListUserBookings_InternalError(t *testing.T) {
 }
 
 func TestListUserBookings_Pagination(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
@@ -233,13 +250,14 @@ func TestListUserBookings_Pagination(t *testing.T) {
 // ─── ListMyBookings ───────────────────────────────────────────────────────────
 
 func TestListMyBookings_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
 	uc.EXPECT().
 		GetMyBookings(mock.Anything, "user-uuid").
 		Return([]*domain.Booking{
-			{Id: "b-1", SlotId: "slot-1", UserId: "user-uuid", Status: domain.BookingStatusActive},
+			{Id: "b-1", SlotId: slotId1, UserId: "user-uuid", Status: domain.BookingStatusActive},
 		}, nil)
 
 	req := httptest.NewRequest(http.MethodGet, "/bookings/my", nil)
@@ -256,6 +274,7 @@ func TestListMyBookings_Success(t *testing.T) {
 }
 
 func TestListMyBookings_ForbiddenForAdmin(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
@@ -268,6 +287,7 @@ func TestListMyBookings_ForbiddenForAdmin(t *testing.T) {
 }
 
 func TestListMyBookings_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -286,6 +306,7 @@ func TestListMyBookings_InternalError(t *testing.T) {
 // ─── CancelBooking ────────────────────────────────────────────────────────────
 
 func TestCancelBooking_HandlerSuccess(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -306,6 +327,7 @@ func TestCancelBooking_HandlerSuccess(t *testing.T) {
 }
 
 func TestCancelBooking_NotFound(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -322,6 +344,7 @@ func TestCancelBooking_NotFound(t *testing.T) {
 }
 
 func TestCancelBooking_Forbidden(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 
@@ -343,6 +366,7 @@ func TestCancelBooking_Forbidden(t *testing.T) {
 }
 
 func TestCancelBooking_ForbiddenForAdmin(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "admin")
 
@@ -355,6 +379,7 @@ func TestCancelBooking_ForbiddenForAdmin(t *testing.T) {
 }
 
 func TestCancelBooking_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockBookingUseCase(t)
 	r, token := newBookingRouter(uc, "user")
 

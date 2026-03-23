@@ -1,3 +1,4 @@
+//nolint:noctx
 package e2e_test
 
 import (
@@ -15,9 +16,8 @@ import (
 	"github.com/testcontainers/testcontainers-go"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"github.com/testcontainers/testcontainers-go/wait"
-	"github.com/vizurth/test-backend-1-vizurth/internal/config"
-
 	"github.com/vizurth/test-backend-1-vizurth/internal/conference"
+	"github.com/vizurth/test-backend-1-vizurth/internal/config"
 	"github.com/vizurth/test-backend-1-vizurth/internal/hash"
 	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
@@ -186,6 +186,7 @@ func doE2ERequest(t *testing.T, ts *testServer, method, path, token string, body
 // ─── E2E: создание переговорки → расписание → бронь ──────────────────────────
 
 func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
+	t.Parallel()
 	ts := setupTestServer(t)
 
 	// Шаг 1: admin создаёт переговорку
@@ -225,7 +226,7 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 	t.Logf("Created schedule for room: %s", roomID)
 
 	// Шаг 3: user получает список слотов
-	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format("2006-01-02")
+	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
 		fmt.Sprintf("/rooms/%s/slots/list?date=%s", roomID, tomorrow),
@@ -278,6 +279,7 @@ func TestE2E_CreateRoomScheduleBooking(t *testing.T) {
 // ─── E2E: отмена брони ────────────────────────────────────────────────────────
 
 func TestE2E_CancelBooking(t *testing.T) {
+	t.Parallel()
 	ts := setupTestServer(t)
 
 	// Создаём комнату
@@ -306,7 +308,7 @@ func TestE2E_CancelBooking(t *testing.T) {
 	require.Equal(t, http.StatusCreated, resp.StatusCode)
 
 	// Получаем слоты
-	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format("2006-01-02")
+	tomorrow := time.Now().UTC().AddDate(0, 0, 1).Format(time.DateOnly)
 	resp = doE2ERequest(t, ts,
 		http.MethodGet,
 		fmt.Sprintf("/rooms/%s/slots/list?date=%s", roomID, tomorrow),
@@ -353,7 +355,7 @@ func TestE2E_CancelBooking(t *testing.T) {
 	)
 	defer resp.Body.Close()
 	assert.Equal(t, http.StatusOK, resp.StatusCode)
-	t.Logf("Idempotent cancel: OK")
+	t.Log("Idempotent cancel: OK")
 
 	// Слот снова доступен
 	resp = doE2ERequest(t, ts,

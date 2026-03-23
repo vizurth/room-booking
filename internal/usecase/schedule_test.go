@@ -17,23 +17,24 @@ import (
 // ─── CreateSchedule ───────────────────────────────────────────────────────────
 
 func TestCreateSchedule_Success(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	scheduleRepo.EXPECT().
 		Create(ctx, mock.MatchedBy(func(s *domain.Schedule) bool {
-			return s.RoomId == "room-1" &&
+			return s.RoomId == roomId1 &&
 				len(s.DaysOfWeek) > 0
 		})).
 		Return(&domain.Schedule{
 			Id:     "sched-1",
-			RoomId: "room-1",
+			RoomId: roomId1,
 		}, nil)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		ctx,
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday, time.Wednesday, time.Friday},
 		"09:00",
 		"18:00",
@@ -41,16 +42,17 @@ func TestCreateSchedule_Success(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.NotNil(t, schedule)
-	assert.Equal(t, "room-1", schedule.RoomId)
+	assert.Equal(t, roomId1, schedule.RoomId)
 }
 
 func TestCreateSchedule_InvalidStartTime(t *testing.T) {
+	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		context.Background(),
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"invalid-time",
 		"18:00",
@@ -61,12 +63,13 @@ func TestCreateSchedule_InvalidStartTime(t *testing.T) {
 }
 
 func TestCreateSchedule_InvalidEndTime(t *testing.T) {
+	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		context.Background(),
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"09:00",
 		"bad-time",
@@ -77,12 +80,13 @@ func TestCreateSchedule_InvalidEndTime(t *testing.T) {
 }
 
 func TestCreateSchedule_EndTimeBeforeStartTime(t *testing.T) {
+	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		context.Background(),
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"18:00",
 		"09:00",
@@ -94,13 +98,14 @@ func TestCreateSchedule_EndTimeBeforeStartTime(t *testing.T) {
 }
 
 func TestCreateSchedule_DurationTooShort(t *testing.T) {
+	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	// Диапазон меньше 30 минут — не хватает на один слот
 	schedule, err := uc.CreateSchedule(
 		context.Background(),
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"09:00",
 		"09:20",
@@ -111,12 +116,13 @@ func TestCreateSchedule_DurationTooShort(t *testing.T) {
 }
 
 func TestCreateSchedule_NoDaysSpecified(t *testing.T) {
+	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		context.Background(),
-		"room-1",
+		roomId1,
 		[]time.Weekday{},
 		"09:00",
 		"18:00",
@@ -127,6 +133,7 @@ func TestCreateSchedule_NoDaysSpecified(t *testing.T) {
 }
 
 func TestCreateSchedule_AlreadyExists(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
@@ -137,7 +144,7 @@ func TestCreateSchedule_AlreadyExists(t *testing.T) {
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		ctx,
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"09:00",
 		"18:00",
@@ -149,6 +156,7 @@ func TestCreateSchedule_AlreadyExists(t *testing.T) {
 }
 
 func TestCreateSchedule_RepoError(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
 
@@ -159,7 +167,7 @@ func TestCreateSchedule_RepoError(t *testing.T) {
 	uc := usecase.NewScheduleUseCase(scheduleRepo)
 	schedule, err := uc.CreateSchedule(
 		ctx,
-		"room-1",
+		roomId1,
 		[]time.Weekday{time.Monday},
 		"09:00",
 		"18:00",

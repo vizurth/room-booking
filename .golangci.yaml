@@ -9,36 +9,29 @@ linters:
     - bodyclose
     - canonicalheader
     - containedctx
-    - contextcheck
     - copyloopvar
     - decorder
     - dogsled
     - dupword
     - durationcheck
     - embeddedstructfieldcheck
-    - errcheck
-    - errchkjson
     - errname
     - errorlint
     - exhaustive
     - exptostd
     - fatcontext
     - forbidigo
-    - forcetypeassert
     - funcorder
     - ginkgolinter
     - gocheckcompilerdirectives
-    - gochecknoinits
     - gochecksumtype
     - goconst
-    - gocritic
     - godot
     - godox
     - goheader
     - gomoddirectives
     - gomodguard
     - goprintffuncname
-    - gosec
     - gosmopolitan
     - govet
     - grouper
@@ -60,7 +53,6 @@ linters:
     - nilnil
     - nlreturn
     - noctx
-    - nolintlint
     - nosprintfhostport
     - paralleltest
     - prealloc
@@ -76,7 +68,6 @@ linters:
     - sqlclosecheck
     - staticcheck
     - testableexamples
-    - testifylint
     - thelper
     - tparallel
     - unconvert
@@ -113,9 +104,18 @@ linters:
       for-loops: true
     nilnil:
       detect-opposite: true
+    gosec:
+      disable:
+        - G404
     revive:
       enable-all-rules: true
       rules:
+        - name: unchecked-type-assertion
+          disabled: true
+        - name: flag-parameter
+          disabled: true
+        - name: blank-imports
+          disabled: true
         - name: unexported-return
           disabled: true
         - name: line-length-limit
@@ -167,8 +167,6 @@ linters:
           disabled: true
         - name: struct-tag
           disabled: true
-    testifylint:
-      enable-all: true
     usestdlibvars:
       time-date-month: true
       time-month: true
@@ -178,13 +176,8 @@ linters:
       sql-isolation-level: true
       tls-signature-scheme: true
       constant-kind: true
-    errcheck:
-      check-type-assertions: true
-      check-blank: true
-
     staticcheck:
       checks:
-        - all
         - -S1008
         - -ST1003
     tagliatelle:

@@ -9,6 +9,7 @@ import (
 )
 
 func TestHashPassword_Success(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	hashed, err := h.HashPassword("mypassword")
@@ -19,6 +20,7 @@ func TestHashPassword_Success(t *testing.T) {
 }
 
 func TestHashPassword_DifferentHashes(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	hash1, err := h.HashPassword("mypassword")
@@ -32,6 +34,7 @@ func TestHashPassword_DifferentHashes(t *testing.T) {
 }
 
 func TestCompareHashAndPassword_Success(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	hashed, err := h.HashPassword("mypassword")
@@ -43,6 +46,7 @@ func TestCompareHashAndPassword_Success(t *testing.T) {
 }
 
 func TestCompareHashAndPassword_WrongPassword(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	hashed, err := h.HashPassword("mypassword")
@@ -54,6 +58,7 @@ func TestCompareHashAndPassword_WrongPassword(t *testing.T) {
 }
 
 func TestCompareHashAndPassword_EmptyPassword(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	hashed, err := h.HashPassword("mypassword")
@@ -65,6 +70,7 @@ func TestCompareHashAndPassword_EmptyPassword(t *testing.T) {
 }
 
 func TestHash_And_Compare_Consistency(t *testing.T) {
+	t.Parallel()
 	h := hash.NewBcryptHasher()
 
 	// Hash и HashPassword — одно и то же

@@ -15,6 +15,7 @@ func newManager() *jwt.TokenManager {
 }
 
 func TestGenerateToken_Success(t *testing.T) {
+	t.Parallel()
 	m := newManager()
 
 	token, err := m.GenerateToken("user-uuid-123", "admin")
@@ -24,6 +25,7 @@ func TestGenerateToken_Success(t *testing.T) {
 }
 
 func TestParseToken_Success(t *testing.T) {
+	t.Parallel()
 	m := newManager()
 
 	token, err := m.GenerateToken("user-uuid-123", "admin")
@@ -37,6 +39,7 @@ func TestParseToken_Success(t *testing.T) {
 }
 
 func TestParseToken_InvalidToken(t *testing.T) {
+	t.Parallel()
 	m := newManager()
 
 	_, err := m.ParseToken("invalid.token.string")
@@ -45,6 +48,7 @@ func TestParseToken_InvalidToken(t *testing.T) {
 }
 
 func TestParseToken_EmptyToken(t *testing.T) {
+	t.Parallel()
 	m := newManager()
 
 	_, err := m.ParseToken("")
@@ -53,6 +57,7 @@ func TestParseToken_EmptyToken(t *testing.T) {
 }
 
 func TestParseToken_WrongSecret(t *testing.T) {
+	t.Parallel()
 	m1 := jwt.NewTokenManager("secret-1", 24*time.Hour)
 	m2 := jwt.NewTokenManager("secret-2", 24*time.Hour)
 
@@ -65,6 +70,7 @@ func TestParseToken_WrongSecret(t *testing.T) {
 }
 
 func TestGenerateToken_UserRole(t *testing.T) {
+	t.Parallel()
 	m := newManager()
 
 	token, err := m.GenerateToken("user-uuid", "user")
@@ -78,6 +84,7 @@ func TestGenerateToken_UserRole(t *testing.T) {
 }
 
 func TestParseToken_ExpiredToken(t *testing.T) {
+	t.Parallel()
 	m := jwt.NewTokenManager("test-secret", -1*time.Hour)
 
 	token, err := m.GenerateToken("user-uuid", "user")
@@ -92,6 +99,7 @@ func TestParseToken_ExpiredToken(t *testing.T) {
 // Создаём токен вручную с SigningMethodNone — ParseToken должен вернуть ошибку
 // на проверке `token.Method.(*jwt.SigningMethodHMAC)`.
 func TestParseToken_WrongSigningMethod(t *testing.T) {
+	t.Parallel()
 	claims := gojwt.RegisteredClaims{}
 	token := gojwt.NewWithClaims(gojwt.SigningMethodNone, claims)
 	tokenStr, err := token.SignedString(gojwt.UnsafeAllowNoneSignatureType)

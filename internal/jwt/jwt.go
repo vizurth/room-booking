@@ -1,6 +1,7 @@
 package jwt
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -8,7 +9,7 @@ import (
 )
 
 var (
-	ErrInvalidTokenClaims = fmt.Errorf("invalid token claims")
+	ErrInvalidTokenClaims = errors.New("invalid token claims")
 )
 
 type CustomClaims struct {

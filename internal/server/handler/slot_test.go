@@ -1,3 +1,4 @@
+//nolint:noctx
 package handler_test
 
 import (
@@ -27,20 +28,23 @@ func newSlotRouter(uc *mocks.MockSlotUseCase) (*gin.Engine, string) {
 	r := gin.New()
 	h := handler.NewSlotHandler(uc, manager)
 	h.RegisterRoutes(r)
+
 	return r, token
 }
 
 func doAuthRequest(r *gin.Engine, method, path, token string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(method, path, nil)
+	req := httptest.NewRequest(method, path, http.NoBody)
 	req.Header.Set("Authorization", "Bearer "+token)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
+
 	return w
 }
 
 // ─── GetAvailableSlots ────────────────────────────────────────────────────────
 
 func TestGetAvailableSlots_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
@@ -49,8 +53,8 @@ func TestGetAvailableSlots_Success(t *testing.T) {
 
 	slots := []*domain.Slot{
 		{
-			Id:          "slot-1",
-			RoomId:      "room-1",
+			Id:          slotId1,
+			RoomId:      roomId1,
 			StartTime:   now.Add(2 * time.Hour),
 			EndTime:     now.Add(150 * time.Minute),
 			IsAvailable: true,
@@ -58,7 +62,7 @@ func TestGetAvailableSlots_Success(t *testing.T) {
 	}
 
 	uc.EXPECT().
-		GetAvailableSlots(mock.Anything, "room-1", date).
+		GetAvailableSlots(mock.Anything, roomId1, date).
 		Return(slots, nil)
 
 	w := doAuthRequest(r, http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", token)
@@ -72,13 +76,14 @@ func TestGetAvailableSlots_Success(t *testing.T) {
 }
 
 func TestGetAvailableSlots_EmptyList(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
 	date, _ := time.Parse(time.DateOnly, "2026-03-25")
 
 	uc.EXPECT().
-		GetAvailableSlots(mock.Anything, "room-1", date).
+		GetAvailableSlots(mock.Anything, roomId1, date).
 		Return([]*domain.Slot{}, nil)
 
 	w := doAuthRequest(r, http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", token)
@@ -92,6 +97,7 @@ func TestGetAvailableSlots_EmptyList(t *testing.T) {
 }
 
 func TestGetAvailableSlots_MissingDate(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
@@ -101,6 +107,7 @@ func TestGetAvailableSlots_MissingDate(t *testing.T) {
 }
 
 func TestGetAvailableSlots_InvalidDateFormat(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
@@ -110,6 +117,7 @@ func TestGetAvailableSlots_InvalidDateFormat(t *testing.T) {
 }
 
 func TestGetAvailableSlots_Unauthorized(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 
@@ -117,7 +125,7 @@ func TestGetAvailableSlots_Unauthorized(t *testing.T) {
 	h := handler.NewSlotHandler(uc, manager)
 	h.RegisterRoutes(r)
 
-	req := httptest.NewRequest(http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", nil)
+	req := httptest.NewRequest(http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", http.NoBody)
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
@@ -125,13 +133,14 @@ func TestGetAvailableSlots_Unauthorized(t *testing.T) {
 }
 
 func TestGetAvailableSlots_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
 	date, _ := time.Parse(time.DateOnly, "2026-03-25")
 
 	uc.EXPECT().
-		GetAvailableSlots(mock.Anything, "room-1", date).
+		GetAvailableSlots(mock.Anything, roomId1, date).
 		Return(nil, errors.New("db error"))
 
 	w := doAuthRequest(r, http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", token)
@@ -140,13 +149,14 @@ func TestGetAvailableSlots_InternalError(t *testing.T) {
 }
 
 func TestGetAvailableSlots_SlotNotFound(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockSlotUseCase(t)
 	r, token := newSlotRouter(uc)
 
 	date, _ := time.Parse(time.DateOnly, "2026-03-25")
 
 	uc.EXPECT().
-		GetAvailableSlots(mock.Anything, "room-1", date).
+		GetAvailableSlots(mock.Anything, roomId1, date).
 		Return(nil, domain.ErrSlotNotFound)
 
 	w := doAuthRequest(r, http.MethodGet, "/rooms/room-1/slots/list?date=2026-03-25", token)

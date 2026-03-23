@@ -1,3 +1,4 @@
+//nolint:noctx
 package handler_test
 
 import (
@@ -26,19 +27,19 @@ func newRoomRouter(uc *mocks.MockRoomUseCase, role string) (*gin.Engine, string)
 	r := gin.New()
 	h := handler.NewRoomHandler(uc, manager)
 	h.RegisterRoutes(r)
+
 	return r, token
 }
 
-// ─── ListRooms ────────────────────────────────────────────────────────────────
-
 func TestListRooms_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "user")
 
 	uc.EXPECT().
 		GetAllRooms(mock.Anything).
 		Return([]*domain.Room{
-			{Id: "room-1", Name: "Loft", Capacity: 4},
+			{Id: roomId1, Name: "Loft", Capacity: 4},
 			{Id: "room-2", Name: "Panorama", Capacity: 10},
 		}, nil)
 
@@ -53,6 +54,7 @@ func TestListRooms_Success(t *testing.T) {
 }
 
 func TestListRooms_EmptyList(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "user")
 
@@ -66,6 +68,7 @@ func TestListRooms_EmptyList(t *testing.T) {
 }
 
 func TestListRooms_Unauthorized(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 
@@ -81,6 +84,7 @@ func TestListRooms_Unauthorized(t *testing.T) {
 }
 
 func TestListRooms_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "user")
 
@@ -93,16 +97,15 @@ func TestListRooms_InternalError(t *testing.T) {
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }
 
-// ─── CreateRoom ───────────────────────────────────────────────────────────────
-
 func TestCreateRoom_Success(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
 	uc.EXPECT().
 		CreateRoom(mock.Anything, "Loft", "Маленькая комната", 4).
 		Return(&domain.Room{
-			Id:       "room-1",
+			Id:       roomId1,
 			Name:     "Loft",
 			Capacity: 4,
 		}, nil)
@@ -128,6 +131,7 @@ func TestCreateRoom_Success(t *testing.T) {
 }
 
 func TestCreateRoom_ForbiddenForUser(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "user") // user не может создавать комнаты
 
@@ -146,6 +150,7 @@ func TestCreateRoom_ForbiddenForUser(t *testing.T) {
 }
 
 func TestCreateRoom_InvalidJSON(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -159,6 +164,7 @@ func TestCreateRoom_InvalidJSON(t *testing.T) {
 }
 
 func TestCreateRoom_EmptyName(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -177,6 +183,7 @@ func TestCreateRoom_EmptyName(t *testing.T) {
 }
 
 func TestCreateRoom_InvalidCapacity(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -195,6 +202,7 @@ func TestCreateRoom_InvalidCapacity(t *testing.T) {
 }
 
 func TestCreateRoom_ErrInvalidRoomName(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -217,6 +225,7 @@ func TestCreateRoom_ErrInvalidRoomName(t *testing.T) {
 }
 
 func TestCreateRoom_ErrInvalidCapacity(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -241,7 +250,7 @@ func TestCreateRoom_ErrInvalidCapacity(t *testing.T) {
 }
 
 func TestCreateRoom_ErrRoomAlreadyExists(t *testing.T) {
-
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
@@ -264,6 +273,7 @@ func TestCreateRoom_ErrRoomAlreadyExists(t *testing.T) {
 }
 
 func TestCreateRoom_InternalError(t *testing.T) {
+	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
