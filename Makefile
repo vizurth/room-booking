@@ -16,6 +16,7 @@ help:
 	@echo "  make lint-fix     — запустить линтер с автоисправлением"
 	@echo "  make cover        — запустить тесты и открыть отчёт о покрытии"
 	@echo "  make load-test    — запустить нагрузочный тест (k6)"
+	@echo "  make e2e-test      — запустить end-to-end тесты"
 	@echo ""
 
 up:
@@ -45,6 +46,9 @@ cover:
 		./internal/hash/...
 	go tool cover -html=coverage.out
 	rm coverage.out
+
+e2e-test:
+	go test ./test/e2e/... -v -timeout 120s
 
 load-test:
 	k6 run \

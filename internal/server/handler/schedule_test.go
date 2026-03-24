@@ -74,11 +74,11 @@ func TestCreateSchedule_Success(t *testing.T) {
 		}, nil)
 
 	slotUc.EXPECT().
-		GenerateSlotsForRoom(mock.Anything, roomId1, 14).
+		GenerateSlotsForRoom(mock.Anything, roomId1, 7).
 		Return(nil)
 
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
-		scheduleBody([]int{2, 4}, "09:00", "18:00"))
+		scheduleBody([]int{1, 3}, "09:00", "18:00"))
 
 	assert.Equal(t, http.StatusCreated, w.Code)
 
@@ -230,7 +230,7 @@ func TestCreateSchedule_SlotGenerationError_StillReturns201(t *testing.T) {
 		}, nil)
 
 	slotUc.EXPECT().
-		GenerateSlotsForRoom(mock.Anything, roomId1, 14).
+		GenerateSlotsForRoom(mock.Anything, roomId1, 7).
 		Return(errors.New("slot generation failed"))
 
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
