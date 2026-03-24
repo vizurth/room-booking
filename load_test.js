@@ -16,14 +16,10 @@ import {check, group, sleep} from "k6";
 import {Counter, Rate, Trend} from "k6/metrics";
 import exec from "k6/execution";
 
-// ─── Кастомные метрики ────────────────────────────────────────────────────────
-
 const slotsListDuration     = new Trend("slots_list_duration", true);
 const bookingCreateDuration = new Trend("booking_create_duration", true);
 const errorRate             = new Rate("error_rate");
 const bookingsCreated       = new Counter("bookings_created");
-
-// ─── Конфигурация ─────────────────────────────────────────────────────────────
 
 export const options = {
     summaryTrendStats: ["avg", "min", "med", "max", "p(90)", "p(95)", "p(99)"],
@@ -64,17 +60,13 @@ export const options = {
     },
 
     thresholds: {
-        // Главный SLO из ТЗ: p95 GET /slots/list < 200 мс
         slots_list_duration:     ["p(95)<200", "p(99)<500"],
-        // SLO успешности 99.9%
         error_rate:              ["rate<0.001"],
         booking_create_duration: ["p(95)<1000"],
         http_req_duration:       ["p(95)<500"],
         http_req_failed:         ["rate<0.01"],
     },
 };
-
-// ─── Setup ────────────────────────────────────────────────────────────────────
 
 const BASE_URL = __ENV.BASE_URL || "http://localhost:8080";
 
@@ -128,15 +120,9 @@ export function setup() {
     return { userToken, adminToken, roomID, testDate };
 }
 
-// ─── Сценарий 1: 100 RPS на весь сервис ──────────────────────────────────────
-// Имитирует реальное распределение запросов: большинство — чтение слотов
-
 export function mainLoad(data) {
     const { userToken, adminToken, roomID, testDate } = data;
 
-    // 70% трафика — GET /slots/list (самый нагруженный по ТЗ)
-    // 20% трафика — GET /rooms/list
-    // 10% трафика — GET /bookings/my
     const roll = Math.random();
 
     if (roll < 0.70) {
@@ -170,8 +156,6 @@ export function mainLoad(data) {
     }
 }
 
-// ─── Сценарий 2: полный флоу пользователя ────────────────────────────────────
-
 export function bookingFlow(data) {
     const { userToken, roomID, testDate } = data;
 
@@ -188,7 +172,6 @@ export function bookingFlow(data) {
 
         sleep(randomBetween(0.1, 0.3));
 
-        // Бронируем слот по индексу VU чтобы не конкурировать за один слот
         let bookingId = null;
         if (slotsRes.status === 200) {
             let slots = [];
@@ -216,7 +199,6 @@ export function bookingFlow(data) {
 
         sleep(randomBetween(0.1, 0.5));
 
-        // Отменяем бронь чтобы слоты не кончались во время теста
         if (bookingId) {
             const cancelRes = http.post(
                 `${BASE_URL}/bookings/${bookingId}/cancel`,
@@ -229,8 +211,6 @@ export function bookingFlow(data) {
         sleep(randomBetween(0.5, 1.5));
     });
 }
-
-// ─── Сценарий 3: smoke ────────────────────────────────────────────────────────
 
 export function smokeTest(data) {
     const { userToken, adminToken, roomID, testDate } = data;
@@ -262,8 +242,6 @@ export function smokeTest(data) {
 
     sleep(1);
 }
-
-// ─── Итоговый отчёт ───────────────────────────────────────────────────────────
 
 export function handleSummary(data) {
     const duration = data.state.testRunDurationMs / 1000;
@@ -309,8 +287,6 @@ export function handleSummary(data) {
 
     return {};
 }
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function authHeaders(token) {
     return {
