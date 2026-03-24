@@ -16,7 +16,7 @@ help:
 	@echo "  make lint-fix     — запустить линтер с автоисправлением"
 	@echo "  make cover        — запустить тесты и открыть отчёт о покрытии"
 	@echo "  make load-test    — запустить нагрузочный тест (k6)"
-	@echo "  make e2e-test      — запустить end-to-end тесты"
+	@echo "  make e2e-test     — запустить end-to-end тесты"
 	@echo ""
 
 up:
