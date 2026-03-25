@@ -6,6 +6,9 @@ http:
     write: "10s"
     read: "10s"
     idle: "120s"
+jwt:
+  secret_key: "secret_key"
+  token_duration: "1h"
 postgres:
   host: "postgres"
   port: "5432"

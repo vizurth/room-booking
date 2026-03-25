@@ -130,11 +130,15 @@ func (h *BookingHandler) ListUserBookings(c *gin.Context) {
 	if err != nil || page < 1 {
 		log.Error(c, "invalid page parameter:", zap.String("page", pageStr), zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
+		return
 	}
 	pageSize, err := strconv.Atoi(pageSizeStr)
 	if err != nil || pageSize < 1 || pageSize > 100 {
 		log.Error(c, "invalid pageSize parameter:", zap.String("page_size", pageSizeStr), zap.Error(err))
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+
+		return
 	}
 
 	offset := (page - 1) * pageSize

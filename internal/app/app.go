@@ -27,8 +27,6 @@ const (
 	genSlotDaysAhead             = 7
 	conferenceServiceFailureRate = 0.1
 	conferenceServiceLatency     = time.Millisecond * 10
-	jwtSecretKey                 = "secret_key"
-	jwtTokenDuration             = time.Hour
 )
 
 type App struct {
@@ -49,7 +47,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 
 	log.Info(ctx, "Database connected and migrated successfully")
 
-	tokenManager := myjwt.NewTokenManager(jwtSecretKey, jwtTokenDuration)
+	tokenManager := myjwt.NewTokenManager(cfg.JWT.SecretKey, cfg.JWT.TokenDuration)
 	hasher := hash.NewBcryptHasher()
 
 	conferenceService := conference.NewMockConferenceService(conferenceServiceFailureRate, conferenceServiceLatency) //

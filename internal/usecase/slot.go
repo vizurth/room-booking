@@ -86,12 +86,7 @@ func (uc *slotUseCase) GenerateSlots(ctx context.Context, daysAhead int) error {
 	startOfToday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 
 	for _, schedule := range schedules {
-		daysToCreate := make(map[time.Weekday]struct{})
-		for _, day := range schedule.DaysOfWeek {
-			daysToCreate[day] = struct{}{}
-		}
-
-		newSlots = generateSlotsForSchedule(schedule, startOfToday, now, daysAhead)
+		newSlots = append(newSlots, generateSlotsForSchedule(schedule, startOfToday, now, daysAhead)...)
 	}
 
 	if len(newSlots) > 0 {

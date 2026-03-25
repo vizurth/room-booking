@@ -118,7 +118,7 @@ func (h *UserHandler) Login(c *gin.Context) {
 		return
 	}
 
-	log.Info(c, "logging in:", zap.String("email", req.Email), zap.String("password", req.Password))
+	log.Info(c, "logging in:", zap.String("email", req.Email))
 
 	token, err := h.uc.Login(c.Request.Context(), req.Email, req.Password)
 	if err != nil {

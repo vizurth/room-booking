@@ -23,6 +23,12 @@ const (
 type Config struct {
 	Server   HTTPConfig                `yaml:"http"`
 	Postgres repository.PostgresConfig `yaml:"postgres"`
+	JWT      JWTConfig                 `yaml:"jwt"`
+}
+
+type JWTConfig struct {
+	SecretKey     string        `yaml:"secret_key" env:"JWT_SECRET_KEY" env-default:"secret_key"`
+	TokenDuration time.Duration `yaml:"token_duration" env:"JWT_TOKEN_DURATION" env-default:"1h"`
 }
 
 type HTTPConfig struct {
