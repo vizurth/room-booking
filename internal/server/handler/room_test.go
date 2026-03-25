@@ -244,7 +244,7 @@ func TestCreateRoom_ErrInvalidCapacity(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	assert.Equal(t, http.StatusOK, w.Code)
+	assert.Equal(t, http.StatusBadRequest, w.Code)
 }
 
 func TestCreateRoom_ErrRoomAlreadyExists(t *testing.T) {
@@ -290,5 +290,5 @@ func TestCreateRoom_InternalError(t *testing.T) {
 	w := httptest.NewRecorder()
 	r.ServeHTTP(w, req)
 
-	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 }

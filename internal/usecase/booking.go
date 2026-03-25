@@ -48,15 +48,14 @@ func (uc *bookingUseCase) CancelBooking(ctx context.Context, userID, bookingID s
 			return fmt.Errorf("cancel booking: %w", err)
 		}
 
-		if booking.UserId != userID {
+		if !booking.IsOwnedBy(userID) {
 			return domain.ErrForbidden
 		}
 
-		if booking.Status == "cancelled" {
+		if !booking.Cancel() {
 			return nil
 		}
 
-		booking.Status = "cancelled"
 		if err = uc.bookingRepo.Update(txCtx, booking); err != nil {
 			return fmt.Errorf("cancel booking: %w", err)
 		}
@@ -150,8 +149,9 @@ func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slo
 			return fmt.Errorf("create booking: %w", err)
 		}
 
-		var conferenceLink string
 		bookingId := uuid.New().String()
+
+		var conferenceLink string
 		if withConferenceLink {
 			link, err := uc.conferenceService.CreateConference(ctx, bookingId)
 			if err != nil {
@@ -161,7 +161,7 @@ func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slo
 		}
 
 		booking := &domain.Booking{
-			Id:             uuid.New().String(),
+			Id:             bookingId,
 			SlotId:         slotId,
 			UserId:         userId,
 			Status:         domain.BookingStatusActive,

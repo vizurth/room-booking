@@ -48,7 +48,7 @@ func (h *RoomHandler) ListRooms(c *gin.Context) {
 
 	log.Info(c, "listing rooms", zap.String("role", c.Param("role")))
 
-	rooms, err := h.uc.GetAllRooms(c)
+	rooms, err := h.uc.GetAllRooms(c.Request.Context())
 	if err != nil {
 		log.Error(c, "failed to get rooms:", zap.Error(err))
 		c.JSON(500, errorResp("INTERNAL_ERROR", "internal server error"))
@@ -119,9 +119,10 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 		case errors.Is(err, domain.ErrInvalidCapacity):
 			log.Error(c, "invalid room capacity:", zap.Error(err))
+			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 		default:
 			log.Error(c, "failed to create room:", zap.Error(err))
-			c.JSON(http.StatusBadRequest, errorResp("INTERNAL_ERROR", "internal server error"))
+			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
 		}
 
 		return

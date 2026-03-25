@@ -105,17 +105,6 @@ func (uc *slotUseCase) GenerateSlotsForRoom(ctx context.Context, roomId string, 
 		return nil
 	}
 
-	daysToCreate := make(map[time.Weekday]struct{})
-	for _, day := range schedule.DaysOfWeek {
-		var wd time.Weekday
-		if day == 7 {
-			wd = 0
-		} else {
-			wd = day
-		}
-		daysToCreate[wd] = struct{}{}
-	}
-
 	now := time.Now().UTC()
 	startOfToday := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 
