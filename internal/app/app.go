@@ -33,7 +33,6 @@ type App struct {
 	log        *logger.Logger
 	repo       *postgres.Repositories
 	api        *server.Server
-	config     *config.Config
 	slotWorker *worker.SlotWorker
 }
 
@@ -50,7 +49,7 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 	tokenManager := myjwt.NewTokenManager(cfg.JWT.SecretKey, cfg.JWT.TokenDuration)
 	hasher := hash.NewBcryptHasher()
 
-	conferenceService := conference.NewMockConferenceService(conferenceServiceFailureRate, conferenceServiceLatency) //
+	conferenceService := conference.NewMockConferenceService(conferenceServiceFailureRate, conferenceServiceLatency)
 
 	userUseCase := usecase.NewUserUseCase(repo.User, tokenManager, hasher)
 	roomUseCase := usecase.NewRoomUseCase(repo.Room)
@@ -71,40 +70,27 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 		log:        log,
 		repo:       repo,
 		api:        api,
-		config:     cfg,
 		slotWorker: slotWorker,
 	}, nil
 }
 
 func (a *App) Run(ctx context.Context) error {
-	defer func(ctx context.Context) {
-		if recover() != nil {
-			a.log.Error(ctx, "application panicked and recovered")
+	defer func() {
+		if p := recover(); p != nil {
+			a.log.Error(ctx, "application panicked", zap.Any("panic", p))
 			if err := a.Shutdown(ctx); err != nil {
 				a.log.Error(ctx, "error during shutdown after panic", zap.Error(err))
 			}
 			os.Exit(1)
 		}
-	}(ctx)
+	}()
 
-	workerCtx := logger.With(ctx, a.log)
-	go a.slotWorker.Start(workerCtx)
+	go a.slotWorker.Start(ctx)
 
 	errCh := make(chan error, 1)
-	go func(ctx context.Context) {
-		select {
-		case <-ctx.Done():
-			a.log.Info(ctx, "server context cancelled, stopping server...")
-
-			return
-		case errCh <- a.api.Run(ctx):
-			if err := <-errCh; err != nil {
-				a.log.Error(ctx, "server stopped with error", zap.Error(err))
-			} else {
-				a.log.Info(ctx, "server stopped gracefully")
-			}
-		}
-	}(ctx)
+	go func() {
+		errCh <- a.api.Run(ctx)
+	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
@@ -115,14 +101,14 @@ func (a *App) Run(ctx context.Context) error {
 	case err := <-errCh:
 		if err != nil {
 			a.log.Error(ctx, "server stopped with error", zap.Error(err))
-			if err = a.Shutdown(ctx); err != nil {
-				a.log.Error(ctx, "error during shutdown after server error", zap.Error(err))
+			if shutdownErr := a.Shutdown(ctx); shutdownErr != nil {
+				a.log.Error(ctx, "error during shutdown after server error", zap.Error(shutdownErr))
 			}
 
 			return err
 		}
-		if err = a.Shutdown(ctx); err != nil {
-			a.log.Error(ctx, "error during shutdown after server stopped", zap.Error(err))
+		if shutdownErr := a.Shutdown(ctx); shutdownErr != nil {
+			a.log.Error(ctx, "error during shutdown after server stopped", zap.Error(shutdownErr))
 		}
 
 		return nil

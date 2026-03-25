@@ -7,13 +7,12 @@ import (
 )
 
 var (
-	ErrScheduleAlreadyExists  = errors.New("schedule for this room already exists and cannot be changed")
-	ErrInvalidTimeRange       = errors.New("start time must be before end time")
-	ErrDurationTooShort       = errors.New("schedule duration must be at least 30 minutes")
-	ErrNoDaysSpecified        = errors.New("at least one day of the week must be specified")
-	ErrInvalidDayOfWeek       = errors.New("invalid day of the week (must be 0-6)")
-	ErrScheduleNotFound       = errors.New("schedule not found")
-	ErrStartTimeBeforeEndTime = errors.New("start time must be before end time")
+	ErrScheduleAlreadyExists = errors.New("schedule for this room already exists and cannot be changed")
+	ErrInvalidTimeRange      = errors.New("start time must be before end time")
+	ErrDurationTooShort      = errors.New("schedule duration must be at least 30 minutes")
+	ErrNoDaysSpecified       = errors.New("at least one day of the week must be specified")
+	ErrInvalidDayOfWeek      = errors.New("invalid day of the week (must be 0-6)")
+	ErrScheduleNotFound      = errors.New("schedule not found")
 )
 
 type Schedule struct {

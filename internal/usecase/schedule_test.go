@@ -91,7 +91,7 @@ func TestCreateSchedule_EndTimeBeforeStartTime(t *testing.T) {
 	)
 
 	require.Error(t, err)
-	assert.True(t, errors.Is(err, domain.ErrStartTimeBeforeEndTime))
+	assert.True(t, errors.Is(err, domain.ErrInvalidTimeRange))
 	assert.Nil(t, schedule)
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
+	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	"go.uber.org/zap"
@@ -56,7 +57,7 @@ func AdminOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		log := logger.From(c)
 		role := c.GetString(ContextRole)
-		if role != "admin" {
+		if role != string(domain.RoleAdmin) {
 			log.Info(c, "role is not admin")
 			c.AbortWithStatusJSON(http.StatusForbidden, errorResp("INVALID_REQUEST", "invalid request"))
 
@@ -70,7 +71,7 @@ func UserOnly() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		log := logger.From(c)
 		role := c.GetString(ContextRole)
-		if role != "user" {
+		if role != string(domain.RoleUser) {
 			log.Info(c, "role is not user")
 			c.AbortWithStatusJSON(http.StatusForbidden, errorResp("INVALID_REQUEST", "invalid request"))
 

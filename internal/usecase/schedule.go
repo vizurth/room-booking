@@ -36,7 +36,7 @@ func (uc *scheduleUseCase) CreateSchedule(ctx context.Context, roomId string, da
 	}
 
 	if !startTimeParsed.Before(endTimeParsed) {
-		return nil, domain.ErrStartTimeBeforeEndTime
+		return nil, domain.ErrInvalidTimeRange
 	}
 
 	schedule := &domain.Schedule{
