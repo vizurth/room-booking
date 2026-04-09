@@ -38,6 +38,10 @@ func (s *Slot) Cancel() {
 	s.IsAvailable = true
 }
 
+func (s *Slot) Disable() {
+	s.IsAvailable = false
+}
+
 type SlotRepository interface {
 	CreateBulk(ctx context.Context, slots []*Slot) error
 	GetAvailableByRoomAndTime(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
@@ -48,10 +52,14 @@ type SlotRepository interface {
 type SlotUseCase interface {
 	GetAvailableSlots(ctx context.Context, roomId string, date time.Time) ([]*Slot, error)
 	CancelSlot(ctx context.Context, roomId string, slotId string) error
-	GenerateSlots(ctx context.Context, daysAhead int) error
-	GenerateSlotsForRoom(ctx context.Context, roomId string, daysAhead int) error
 }
 
 type SlotGenerator interface {
 	GenerateSlots(ctx context.Context, daysAhead int) error
+	GenerateSlotsForRoom(ctx context.Context, roomId string, daysAhead int) error
+}
+
+type SlotService interface {
+	SlotUseCase
+	SlotGenerator
 }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
@@ -16,10 +15,10 @@ import (
 
 type RoomHandler struct {
 	uc      domain.RoomUseCase
-	manager *jwt.TokenManager
+	manager middleware.TokenParser
 }
 
-func NewRoomHandler(uc domain.RoomUseCase, manager *jwt.TokenManager) *RoomHandler {
+func NewRoomHandler(uc domain.RoomUseCase, manager middleware.TokenParser) *RoomHandler {
 	return &RoomHandler{
 		uc:      uc,
 		manager: manager,
@@ -94,13 +93,6 @@ func (h *RoomHandler) CreateRoom(c *gin.Context) {
 	var req models.CreateRoomRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(c, "failed to bind JSON:", zap.Error(err))
-		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
-
-		return
-	}
-
-	if req.Name == "" || req.Capacity <= 0 {
-		log.Error(c, "name is required and capacity must be greater than 0")
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 
 		return

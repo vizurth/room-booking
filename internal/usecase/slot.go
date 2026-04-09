@@ -15,7 +15,7 @@ type slotUseCase struct {
 	scheduleRepo domain.ScheduleRepository
 }
 
-func NewSlotUseCase(slotRepo domain.SlotRepository, scheduleRepo domain.ScheduleRepository) domain.SlotUseCase {
+func NewSlotUseCase(slotRepo domain.SlotRepository, scheduleRepo domain.ScheduleRepository) domain.SlotService {
 	return &slotUseCase{
 		slotRepo:     slotRepo,
 		scheduleRepo: scheduleRepo,
@@ -66,7 +66,7 @@ func (uc *slotUseCase) CancelSlot(ctx context.Context, roomId, slotId string) er
 		return domain.ErrSlotNotInRoom
 	}
 
-	slot.IsAvailable = false
+	slot.Disable()
 
 	return uc.slotRepo.Update(ctx, slot)
 }

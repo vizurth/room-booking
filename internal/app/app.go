@@ -53,13 +53,14 @@ func New(ctx context.Context, cfg *config.Config, log *logger.Logger) (*App, err
 
 	userUseCase := usecase.NewUserUseCase(repo.User, tokenManager, hasher)
 	roomUseCase := usecase.NewRoomUseCase(repo.Room)
-	scheduleUseCase := usecase.NewScheduleUseCase(repo.Schedule)
 	slotUseCase := usecase.NewSlotUseCase(repo.Slot, repo.Schedule)
+
+	scheduleUseCase := usecase.NewScheduleUseCase(repo.Schedule, slotUseCase)
 	bookingUseCase := usecase.NewBookingUseCase(repo.Booking, repo.Slot, trManager, conferenceService)
 
 	userHandler := handler.NewUserHandler(userUseCase)
 	roomHandler := handler.NewRoomHandler(roomUseCase, tokenManager)
-	scheduleHandler := handler.NewScheduleHandler(scheduleUseCase, slotUseCase, tokenManager)
+	scheduleHandler := handler.NewScheduleHandler(scheduleUseCase, tokenManager)
 	slotHandler := handler.NewSlotHandler(slotUseCase, tokenManager)
 	bookingHandler := handler.NewBookingHandler(bookingUseCase, tokenManager)
 

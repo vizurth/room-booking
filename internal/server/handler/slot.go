@@ -7,7 +7,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
@@ -16,10 +15,10 @@ import (
 
 type SlotHandler struct {
 	uc      domain.SlotUseCase
-	manager *jwt.TokenManager
+	manager middleware.TokenParser
 }
 
-func NewSlotHandler(uc domain.SlotUseCase, manager *jwt.TokenManager) *SlotHandler {
+func NewSlotHandler(uc domain.SlotUseCase, manager middleware.TokenParser) *SlotHandler {
 	return &SlotHandler{
 		uc:      uc,
 		manager: manager,

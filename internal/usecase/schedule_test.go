@@ -18,24 +18,23 @@ func TestCreateSchedule_Success(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
 	scheduleRepo.EXPECT().
 		Create(ctx, mock.MatchedBy(func(s *domain.Schedule) bool {
-			return s.RoomId == roomId1 &&
-				len(s.DaysOfWeek) > 0
+			return s.RoomId == roomId1 && len(s.DaysOfWeek) > 0
 		})).
-		Return(&domain.Schedule{
-			Id:     "sched-1",
-			RoomId: roomId1,
-		}, nil)
+		Return(&domain.Schedule{Id: "sched-1", RoomId: roomId1}, nil)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	slotGenerator.EXPECT().
+		GenerateSlotsForRoom(ctx, roomId1, 7).
+		Return(nil)
+
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		ctx,
-		roomId1,
+		ctx, roomId1,
 		[]time.Weekday{time.Monday, time.Wednesday, time.Friday},
-		"09:00",
-		"18:00",
+		"09:00", "18:00",
 	)
 
 	require.NoError(t, err)
@@ -46,14 +45,13 @@ func TestCreateSchedule_Success(t *testing.T) {
 func TestCreateSchedule_InvalidStartTime(t *testing.T) {
 	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		context.Background(),
-		roomId1,
+		context.Background(), roomId1,
 		[]time.Weekday{time.Monday},
-		"invalid-time",
-		"18:00",
+		"invalid-time", "18:00",
 	)
 
 	require.Error(t, err)
@@ -63,14 +61,13 @@ func TestCreateSchedule_InvalidStartTime(t *testing.T) {
 func TestCreateSchedule_InvalidEndTime(t *testing.T) {
 	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		context.Background(),
-		roomId1,
+		context.Background(), roomId1,
 		[]time.Weekday{time.Monday},
-		"09:00",
-		"bad-time",
+		"09:00", "bad-time",
 	)
 
 	require.Error(t, err)
@@ -80,14 +77,13 @@ func TestCreateSchedule_InvalidEndTime(t *testing.T) {
 func TestCreateSchedule_EndTimeBeforeStartTime(t *testing.T) {
 	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		context.Background(),
-		roomId1,
+		context.Background(), roomId1,
 		[]time.Weekday{time.Monday},
-		"18:00",
-		"09:00",
+		"18:00", "09:00",
 	)
 
 	require.Error(t, err)
@@ -98,15 +94,13 @@ func TestCreateSchedule_EndTimeBeforeStartTime(t *testing.T) {
 func TestCreateSchedule_DurationTooShort(t *testing.T) {
 	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
-	// Диапазон меньше 30 минут — не хватает на один слот
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		context.Background(),
-		roomId1,
+		context.Background(), roomId1,
 		[]time.Weekday{time.Monday},
-		"09:00",
-		"09:20",
+		"09:00", "09:20",
 	)
 
 	require.Error(t, err)
@@ -116,14 +110,13 @@ func TestCreateSchedule_DurationTooShort(t *testing.T) {
 func TestCreateSchedule_NoDaysSpecified(t *testing.T) {
 	t.Parallel()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		context.Background(),
-		roomId1,
+		context.Background(), roomId1,
 		[]time.Weekday{},
-		"09:00",
-		"18:00",
+		"09:00", "18:00",
 	)
 
 	require.Error(t, err)
@@ -134,18 +127,17 @@ func TestCreateSchedule_AlreadyExists(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
 	scheduleRepo.EXPECT().
 		Create(ctx, mock.Anything).
 		Return(nil, domain.ErrScheduleAlreadyExists)
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		ctx,
-		roomId1,
+		ctx, roomId1,
 		[]time.Weekday{time.Monday},
-		"09:00",
-		"18:00",
+		"09:00", "18:00",
 	)
 
 	require.Error(t, err)
@@ -157,18 +149,42 @@ func TestCreateSchedule_RepoError(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
 
 	scheduleRepo.EXPECT().
 		Create(ctx, mock.Anything).
 		Return(nil, errors.New("db error"))
 
-	uc := usecase.NewScheduleUseCase(scheduleRepo)
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
 	schedule, err := uc.CreateSchedule(
-		ctx,
-		roomId1,
+		ctx, roomId1,
 		[]time.Weekday{time.Monday},
-		"09:00",
-		"18:00",
+		"09:00", "18:00",
+	)
+
+	require.Error(t, err)
+	assert.Nil(t, schedule)
+}
+
+func TestCreateSchedule_SlotGenerationError(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	scheduleRepo := mocks.NewMockScheduleRepository(t)
+	slotGenerator := mocks.NewMockSlotGenerator(t)
+
+	scheduleRepo.EXPECT().
+		Create(ctx, mock.Anything).
+		Return(&domain.Schedule{Id: "sched-1", RoomId: roomId1}, nil)
+
+	slotGenerator.EXPECT().
+		GenerateSlotsForRoom(ctx, roomId1, 7).
+		Return(errors.New("slot generation failed"))
+
+	uc := usecase.NewScheduleUseCase(scheduleRepo, slotGenerator)
+	schedule, err := uc.CreateSchedule(
+		ctx, roomId1,
+		[]time.Weekday{time.Monday},
+		"09:00", "18:00",
 	)
 
 	require.Error(t, err)

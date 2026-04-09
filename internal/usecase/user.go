@@ -30,7 +30,7 @@ type userUseCase struct {
 	hasher   PasswordHasher
 }
 
-func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator, hasher PasswordHasher) *userUseCase {
+func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator, hasher PasswordHasher) domain.UserUseCase {
 	return &userUseCase{
 		userRepo: userRepo,
 		tokenGen: tokenGen,
@@ -39,6 +39,7 @@ func NewUserUseCase(userRepo domain.UserRepository, tokenGen TokenGenerator, has
 }
 
 func (uc *userUseCase) Register(ctx context.Context, email, password, role string) (*domain.User, error) {
+
 	passwordHash, err := uc.hasher.HashPassword(password)
 	if err != nil {
 		return nil, fmt.Errorf("register: %w", err)
@@ -52,11 +53,11 @@ func (uc *userUseCase) Register(ctx context.Context, email, password, role strin
 		RegisteredAt: time.Now(),
 	}
 
-	if err = uc.userRepo.Create(ctx, user); err != nil {
-		if errors.Is(err, domain.ErrUserAlreadyExists) {
-			return nil, fmt.Errorf("register: %w", err)
-		}
+	if err = user.Validate(); err != nil {
+		return nil, fmt.Errorf("validate: %w", err)
+	}
 
+	if err = uc.userRepo.Create(ctx, user); err != nil {
 		return nil, fmt.Errorf("register: %w", err)
 	}
 

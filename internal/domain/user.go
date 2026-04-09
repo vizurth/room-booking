@@ -10,6 +10,9 @@ var (
 	ErrUserNotFound      = errors.New("user not found")
 	ErrUserAlreadyExists = errors.New("user with this email already exists")
 	ErrInvalidRole       = errors.New("invalid role")
+	ErrInvalidPassword   = errors.New("invalid password")
+	ErrInvalidEmail      = errors.New("invalid email")
+	ErrInvalidUser       = errors.New("invalid user")
 )
 
 type Role string
@@ -29,6 +32,22 @@ type User struct {
 
 func (u *User) IsAdmin() bool {
 	return u.Role == RoleAdmin
+}
+
+func (u *User) Validate() error {
+	if u.Id == "" {
+		return ErrInvalidUser
+	}
+	if u.Email == "" {
+		return ErrInvalidEmail
+	}
+	if u.PasswordHash == "" {
+		return ErrInvalidPassword
+	}
+	if u.Role != RoleAdmin && u.Role != RoleUser {
+		return ErrInvalidRole
+	}
+	return nil
 }
 
 type UserRepository interface {

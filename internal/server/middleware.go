@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
 	myjwt "github.com/vizurth/test-backend-1-vizurth/internal/jwt"
@@ -19,14 +18,12 @@ const (
 	ContextRole   = "role"
 )
 
-type JwtClaims struct {
-	jwt.RegisteredClaims
-
-	UserID string `json:"userId"`
-	Role   string `json:"role"`
+// TokenParser определяет контракт для парсинга JWT, используемый middleware и хендлерами.
+type TokenParser interface {
+	ParseToken(tokenString string) (*myjwt.CustomClaims, error)
 }
 
-func AuthMiddleware(manager *myjwt.TokenManager) gin.HandlerFunc {
+func AuthMiddleware(manager TokenParser) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		log := logger.From(c)
 		authHeader := c.Request.Header.Get("Authorization")

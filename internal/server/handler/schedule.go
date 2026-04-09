@@ -7,27 +7,20 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
 	"go.uber.org/zap"
 )
 
-const (
-	daysAheadForSlotGeneration = 7
-)
-
 type ScheduleHandler struct {
 	scheduleUc domain.ScheduleUseCase
-	slotUc     domain.SlotUseCase
-	manager    *jwt.TokenManager
+	manager    middleware.TokenParser
 }
 
-func NewScheduleHandler(scheduleUc domain.ScheduleUseCase, slotUc domain.SlotUseCase, manager *jwt.TokenManager) *ScheduleHandler {
+func NewScheduleHandler(scheduleUc domain.ScheduleUseCase, manager middleware.TokenParser) *ScheduleHandler {
 	return &ScheduleHandler{
 		scheduleUc: scheduleUc,
-		slotUc:     slotUc,
 		manager:    manager,
 	}
 }
@@ -109,11 +102,6 @@ func (h *ScheduleHandler) CreateSchedule(c *gin.Context) {
 		}
 
 		return
-	}
-
-	genErr := h.slotUc.GenerateSlotsForRoom(c.Request.Context(), roomID, daysAheadForSlotGeneration)
-	if genErr != nil {
-		log.Error(c, "failed to generate slots:", zap.String("roomId", roomID), zap.Error(genErr))
 	}
 
 	var daysOfWeek []int

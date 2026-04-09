@@ -106,13 +106,13 @@ func setupTestServer(t *testing.T) *testServer {
 
 	userUC := usecase.NewUserUseCase(repos.User, tokenManager, hasher)
 	roomUC := usecase.NewRoomUseCase(repos.Room)
-	scheduleUC := usecase.NewScheduleUseCase(repos.Schedule)
 	slotUC := usecase.NewSlotUseCase(repos.Slot, repos.Schedule)
+	scheduleUC := usecase.NewScheduleUseCase(repos.Schedule, slotUC)
 	bookingUC := usecase.NewBookingUseCase(repos.Booking, repos.Slot, trManager, conferenceService)
 
 	userHandler := handler.NewUserHandler(userUC)
 	roomHandler := handler.NewRoomHandler(roomUC, tokenManager)
-	scheduleHandler := handler.NewScheduleHandler(scheduleUC, slotUC, tokenManager)
+	scheduleHandler := handler.NewScheduleHandler(scheduleUC, tokenManager)
 	slotHandler := handler.NewSlotHandler(slotUC, tokenManager)
 	bookingHandler := handler.NewBookingHandler(bookingUC, tokenManager)
 

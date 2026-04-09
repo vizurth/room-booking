@@ -8,7 +8,6 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/vizurth/test-backend-1-vizurth/internal/domain"
-	"github.com/vizurth/test-backend-1-vizurth/internal/jwt"
 	"github.com/vizurth/test-backend-1-vizurth/internal/logger"
 	middleware "github.com/vizurth/test-backend-1-vizurth/internal/server"
 	"github.com/vizurth/test-backend-1-vizurth/internal/server/models"
@@ -17,10 +16,10 @@ import (
 
 type BookingHandler struct {
 	uc      domain.BookingUseCase
-	manager *jwt.TokenManager
+	manager middleware.TokenParser
 }
 
-func NewBookingHandler(uc domain.BookingUseCase, manager *jwt.TokenManager) *BookingHandler {
+func NewBookingHandler(uc domain.BookingUseCase, manager middleware.TokenParser) *BookingHandler {
 	return &BookingHandler{
 		uc:      uc,
 		manager: manager,
@@ -81,7 +80,7 @@ func (h *BookingHandler) CreateBooking(c *gin.Context) {
 		case errors.Is(err, domain.ErrBookingNotFound):
 			log.Error(c, "booking is not found:", zap.String("userId", userId), zap.Error(err))
 			c.JSON(400, errorResp("INVALID_REQUEST", "invalid request"))
-		case errors.Is(err, domain.ErrSlotAlreadyBooked):
+		case errors.Is(err, domain.ErrSlotOccupied):
 			log.Error(c, "slot already booked:", zap.String("userId", userId), zap.Error(err))
 			c.JSON(400, errorResp("SLOT_ALREADY_BOOKED", "slot is already booked"))
 		default:

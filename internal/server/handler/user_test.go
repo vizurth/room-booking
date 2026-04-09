@@ -100,6 +100,11 @@ func TestRegister_EmptyEmail(t *testing.T) {
 func TestRegister_InvalidRole(t *testing.T) {
 	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
+
+	uc.EXPECT().
+		Register(mock.Anything, "test@example.com", "password123", "superadmin").
+		Return(nil, domain.ErrInvalidRole)
+
 	r := newUserRouter(uc)
 
 	w := doRequest(r, http.MethodPost, "/register", map[string]string{
@@ -267,6 +272,11 @@ func TestDummyLogin_Success_Admin(t *testing.T) {
 func TestDummyLogin_InvalidRole(t *testing.T) {
 	t.Parallel()
 	uc := mocks.NewMockUserUseCase(t)
+
+	uc.EXPECT().
+		DummyLogin(mock.Anything, "superadmin").
+		Return("", domain.ErrInvalidRole)
+
 	r := newUserRouter(uc)
 
 	w := doRequest(r, http.MethodPost, "/dummyLogin", map[string]string{

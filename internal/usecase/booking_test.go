@@ -89,7 +89,7 @@ func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
 	booking, err := uc.CreateBooking(ctx, userId1, slotId1)
 
 	require.Error(t, err)
-	assert.True(t, errors.Is(err, domain.ErrSlotAlreadyBooked))
+	assert.True(t, errors.Is(err, domain.ErrSlotOccupied))
 	assert.Nil(t, booking)
 }
 

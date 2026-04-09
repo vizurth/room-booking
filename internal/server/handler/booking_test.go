@@ -120,7 +120,7 @@ func TestCreateBooking_SlotAlreadyBooked(t *testing.T) {
 
 	uc.EXPECT().
 		CreateBookingWithConference(mock.Anything, "user-uuid", slotId1).
-		Return(nil, domain.ErrSlotAlreadyBooked)
+		Return(nil, domain.ErrSlotOccupied)
 
 	var buf bytes.Buffer
 	_ = json.NewEncoder(&buf).Encode(map[string]any{"slotId": slotId1})

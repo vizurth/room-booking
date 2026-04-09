@@ -20,12 +20,12 @@ import (
 	"github.com/vizurth/test-backend-1-vizurth/mocks"
 )
 
-func newScheduleRouter(scheduleUc *mocks.MockScheduleUseCase, slotUc *mocks.MockSlotUseCase, role string) (*gin.Engine, string) {
+func newScheduleRouter(scheduleUc *mocks.MockScheduleUseCase, role string) (*gin.Engine, string) {
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 	token, _ := manager.GenerateToken("user-uuid", role)
 
 	r := gin.New()
-	h := handler.NewScheduleHandler(scheduleUc, slotUc, manager)
+	h := handler.NewScheduleHandler(scheduleUc, manager)
 	h.RegisterRoutes(r)
 
 	return r, token
@@ -57,8 +57,7 @@ func doAdminRequest(r *gin.Engine, method, path, token string, body *bytes.Buffe
 func TestCreateSchedule_Success(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	scheduleUc.EXPECT().
 		CreateSchedule(mock.Anything, roomId1,
@@ -72,10 +71,6 @@ func TestCreateSchedule_Success(t *testing.T) {
 			StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
 			EndTime:    time.Date(0, time.January, 1, 18, 0, 0, 0, time.UTC),
 		}, nil)
-
-	slotUc.EXPECT().
-		GenerateSlotsForRoom(mock.Anything, roomId1, 7).
-		Return(nil)
 
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
 		scheduleBody([]int{1, 3}, "09:00", "18:00"))
@@ -91,8 +86,7 @@ func TestCreateSchedule_Success(t *testing.T) {
 func TestCreateSchedule_ForbiddenForUser(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "user")
+	r, token := newScheduleRouter(scheduleUc, "user")
 
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
 		scheduleBody([]int{1}, "09:00", "18:00"))
@@ -103,11 +97,10 @@ func TestCreateSchedule_ForbiddenForUser(t *testing.T) {
 func TestCreateSchedule_Unauthorized(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
 	manager := jwt.NewTokenManager("test-secret", time.Hour)
 
 	r := gin.New()
-	h := handler.NewScheduleHandler(scheduleUc, slotUc, manager)
+	h := handler.NewScheduleHandler(scheduleUc, manager)
 	h.RegisterRoutes(r)
 
 	req := httptest.NewRequest(http.MethodPost, "/rooms/room-1/schedule/create",
@@ -122,8 +115,7 @@ func TestCreateSchedule_Unauthorized(t *testing.T) {
 func TestCreateSchedule_InvalidJSON(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	req := httptest.NewRequest(http.MethodPost, "/rooms/room-1/schedule/create",
 		bytes.NewBufferString("not-json"))
@@ -138,8 +130,7 @@ func TestCreateSchedule_InvalidJSON(t *testing.T) {
 func TestCreateSchedule_EmptyDaysOfWeek(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
 		scheduleBody([]int{}, "09:00", "18:00"))
@@ -150,8 +141,7 @@ func TestCreateSchedule_EmptyDaysOfWeek(t *testing.T) {
 func TestCreateSchedule_InvalidDayOfWeek(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	// день 8 — невалидный (допустимо 1-7)
 	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
@@ -163,8 +153,7 @@ func TestCreateSchedule_InvalidDayOfWeek(t *testing.T) {
 func TestCreateSchedule_RoomNotFound(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	scheduleUc.EXPECT().
 		CreateSchedule(mock.Anything, roomId1, mock.Anything, "09:00", "18:00").
@@ -179,8 +168,7 @@ func TestCreateSchedule_RoomNotFound(t *testing.T) {
 func TestCreateSchedule_AlreadyExists(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	scheduleUc.EXPECT().
 		CreateSchedule(mock.Anything, roomId1, mock.Anything, "09:00", "18:00").
@@ -200,8 +188,7 @@ func TestCreateSchedule_AlreadyExists(t *testing.T) {
 func TestCreateSchedule_InternalError(t *testing.T) {
 	t.Parallel()
 	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
+	r, token := newScheduleRouter(scheduleUc, "admin")
 
 	scheduleUc.EXPECT().
 		CreateSchedule(mock.Anything, roomId1, mock.Anything, "09:00", "18:00").
@@ -211,30 +198,4 @@ func TestCreateSchedule_InternalError(t *testing.T) {
 		scheduleBody([]int{1}, "09:00", "18:00"))
 
 	assert.Equal(t, http.StatusInternalServerError, w.Code)
-}
-
-func TestCreateSchedule_SlotGenerationError_StillReturns201(t *testing.T) {
-	t.Parallel()
-	scheduleUc := mocks.NewMockScheduleUseCase(t)
-	slotUc := mocks.NewMockSlotUseCase(t)
-	r, token := newScheduleRouter(scheduleUc, slotUc, "admin")
-
-	scheduleUc.EXPECT().
-		CreateSchedule(mock.Anything, roomId1, mock.Anything, "09:00", "18:00").
-		Return(&domain.Schedule{
-			Id:         "sched-1",
-			RoomId:     roomId1,
-			DaysOfWeek: []time.Weekday{time.Monday},
-			StartTime:  time.Date(0, time.January, 1, 9, 0, 0, 0, time.UTC),
-			EndTime:    time.Date(0, time.January, 1, 18, 0, 0, 0, time.UTC),
-		}, nil)
-
-	slotUc.EXPECT().
-		GenerateSlotsForRoom(mock.Anything, roomId1, 7).
-		Return(errors.New("slot generation failed"))
-
-	w := doAdminRequest(r, http.MethodPost, "/rooms/room-1/schedule/create", token,
-		scheduleBody([]int{1}, "09:00", "18:00"))
-
-	assert.Equal(t, http.StatusCreated, w.Code)
 }

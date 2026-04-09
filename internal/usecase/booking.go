@@ -65,7 +65,8 @@ func (uc *bookingUseCase) CancelBooking(ctx context.Context, userID, bookingID s
 			return fmt.Errorf("cancel booking: %w", err)
 		}
 
-		slot.IsAvailable = true
+		slot.Cancel()
+
 		if err = uc.slotRepo.Update(txCtx, slot); err != nil {
 			return fmt.Errorf("cancel booking: %w", err)
 		}
@@ -136,15 +137,14 @@ func (uc *bookingUseCase) createBookingInternal(ctx context.Context, userId, slo
 			return fmt.Errorf("create booking: %w", err)
 		}
 
-		if !slot.IsAvailable {
-			return domain.ErrSlotAlreadyBooked
-		}
-
 		if slot.StartTime.Before(time.Now().UTC()) {
 			return domain.ErrSlotInPast
 		}
 
-		slot.IsAvailable = false
+		if err = slot.Book(); err != nil {
+			return fmt.Errorf("create booking: %w", err)
+		}
+
 		if err = uc.slotRepo.Update(ctx, slot); err != nil {
 			return fmt.Errorf("create booking: %w", err)
 		}

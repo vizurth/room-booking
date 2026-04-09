@@ -52,20 +52,21 @@ func (h *UserHandler) Register(c *gin.Context) {
 		return
 	}
 
-	if req.Email == "" || req.Password == "" || (req.Role != "admin" && req.Role != "user") {
-		log.Error(c, "email or password or role is required")
+	if req.Email == "" || req.Password == "" {
+		log.Error(c, "email and password are required")
 		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 
 		return
 	}
-
-	log.Info(c, "registering user:", zap.String("email", req.Email), zap.String("role", req.Role))
 
 	user, err := h.uc.Register(c.Request.Context(), req.Email, req.Password, req.Role)
 	if err != nil {
 		switch {
 		case errors.Is(err, domain.ErrUserAlreadyExists):
 			log.Error(c, "user with this email already exists:", zap.String("email", req.Email))
+			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+		case errors.Is(err, domain.ErrInvalidRole):
+			log.Error(c, "invalid role:", zap.String("role", req.Role))
 			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
 		default:
 			log.Error(c, "failed to register user:", zap.Error(err))
@@ -74,6 +75,7 @@ func (h *UserHandler) Register(c *gin.Context) {
 
 		return
 	}
+	log.Info(c, "registering user:", zap.String("email", req.Email), zap.String("role", req.Role))
 
 	userResp := models.RegisterResponseBody{
 		User: models.RegisterResponse{
@@ -164,19 +166,18 @@ func (h *UserHandler) DummyLogin(c *gin.Context) {
 		return
 	}
 
-	if req.Role != "admin" && req.Role != "user" {
-		log.Error(c, "invalid role:", zap.String("role", req.Role))
-		c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
-
-		return
-	}
-
 	log.Info(c, "dummy logging in:", zap.String("role", req.Role))
 
 	token, err := h.uc.DummyLogin(c.Request.Context(), req.Role)
 	if err != nil {
-		log.Error(c, "failed to dummy login user:", zap.Error(err))
-		c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
+		switch {
+		case errors.Is(err, domain.ErrInvalidRole):
+			log.Error(c, "invalid role:", zap.String("role", req.Role))
+			c.JSON(http.StatusBadRequest, errorResp("INVALID_REQUEST", "invalid request"))
+		default:
+			log.Error(c, "failed to dummy login user:", zap.Error(err))
+			c.JSON(http.StatusInternalServerError, errorResp("INTERNAL_ERROR", "internal server error"))
+		}
 
 		return
 	}

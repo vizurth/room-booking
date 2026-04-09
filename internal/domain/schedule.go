@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"errors"
+	"sort"
 	"time"
 )
 
@@ -22,6 +23,22 @@ type Schedule struct {
 
 	StartTime time.Time
 	EndTime   time.Time
+}
+
+func (s *Schedule) NormalizeDays() {
+	unique := make(map[time.Weekday]struct{}, len(s.DaysOfWeek))
+	for _, d := range s.DaysOfWeek {
+		unique[d] = struct{}{}
+	}
+
+	s.DaysOfWeek = make([]time.Weekday, 0, len(unique))
+	for d := range unique {
+		s.DaysOfWeek = append(s.DaysOfWeek, d)
+	}
+
+	sort.Slice(s.DaysOfWeek, func(i, j int) bool {
+		return s.DaysOfWeek[i] < s.DaysOfWeek[j]
+	})
 }
 
 func (s *Schedule) Validate() error {

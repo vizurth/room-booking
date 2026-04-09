@@ -168,6 +168,10 @@ func TestCreateRoom_EmptyName(t *testing.T) {
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
 
+	uc.EXPECT().
+		CreateRoom(mock.Anything, "", "", 4).
+		Return(nil, domain.ErrInvalidRoomName)
+
 	var buf bytes.Buffer
 	_ = json.NewEncoder(&buf).Encode(map[string]any{
 		"name":     "",
@@ -186,6 +190,10 @@ func TestCreateRoom_InvalidCapacity(t *testing.T) {
 	t.Parallel()
 	uc := mocks.NewMockRoomUseCase(t)
 	r, token := newRoomRouter(uc, "admin")
+
+	uc.EXPECT().
+		CreateRoom(mock.Anything, "Loft", "", 0).
+		Return(nil, domain.ErrInvalidCapacity)
 
 	var buf bytes.Buffer
 	_ = json.NewEncoder(&buf).Encode(map[string]any{
